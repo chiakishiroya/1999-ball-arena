@@ -38,8 +38,12 @@ const AudioPrefs = (() => {
 const SFX = (() => {
   let ctx = null;
 
+  function isHidden() {
+    return typeof document !== 'undefined' && (document.hidden || document.visibilityState === 'hidden');
+  }
+
   function ensure() {
-    if (!AudioPrefs.data.sfxEnabled || AudioPrefs.data.sfxVolume <= 0.001) return null;
+    if (isHidden() || !AudioPrefs.data.sfxEnabled || AudioPrefs.data.sfxVolume <= 0.001) return null;
     if (!ctx) {
       const AC = window.AudioContext || window.webkitAudioContext;
       if (!AC) return null;
@@ -72,6 +76,16 @@ const SFX = (() => {
     get enabled() { return AudioPrefs.data.sfxEnabled; },
     get volume() { return AudioPrefs.data.sfxVolume; },
     get muted() { return !AudioPrefs.data.sfxEnabled; },
+    suspendForBackground() {
+      if (ctx && ctx.state === 'running') {
+        ctx.suspend().catch(() => {});
+      }
+    },
+    resumeFromBackground() {
+      if (!isHidden() && ctx && ctx.state === 'suspended' && AudioPrefs.data.sfxEnabled && AudioPrefs.data.sfxVolume > 0.001) {
+        ctx.resume().catch(() => {});
+      }
+    },
     setEnabled(val) {
       AudioPrefs.data.sfxEnabled = !!val;
       AudioPrefs.save();
@@ -111,6 +125,13 @@ const SFX = (() => {
 
 const BGM = (() => {
   let audio = null;
+  let unlocked = false;
+  let pausedByBackground = false;
+  let lifecycleBound = false;
+
+  function isPageHidden() {
+    return typeof document !== 'undefined' && (document.hidden || document.visibilityState === 'hidden');
+  }
 
   function ensureAudio() {
     if (!audio && typeof Audio !== 'undefined' && BGM_DATA_URI) {
@@ -127,24 +148,108 @@ const BGM = (() => {
     if (!a) return;
     const active = AudioPrefs.data.bgmEnabled && AudioPrefs.data.bgmVolume > 0.001;
     a.volume = active ? AudioPrefs.data.bgmVolume : 0;
+    if (isPageHidden()) {
+      if (!a.paused) {
+        pausedByBackground = true;
+        a.pause();
+      }
+      return;
+    }
     if (active) {
       if (tryPlay && a.paused) {
-        a.play().catch(() => {});
+        a.play().then(() => {
+          unlocked = true;
+          pausedByBackground = false;
+        }).catch(() => {});
       }
     } else if (!a.paused) {
+      pausedByBackground = false;
       a.pause();
     }
   }
+
+  function pauseForBackground() {
+    if (audio && !audio.paused) {
+      pausedByBackground = true;
+      audio.pause();
+    }
+  }
+
+  function stopCompletely() {
+    pausedByBackground = false;
+    if (audio) {
+      try {
+        audio.pause();
+        audio.currentTime = 0;
+      } catch (_) {}
+    }
+  }
+
+  function resumeFromBackground() {
+    if (isPageHidden()) return;
+    if (pausedByBackground || unlocked) {
+      applyState(true);
+    }
+  }
+
+  function bindLifecycleListeners() {
+    if (lifecycleBound || typeof window === 'undefined' || typeof document === 'undefined') return;
+    lifecycleBound = true;
+
+    const handleHide = () => {
+      pauseForBackground();
+      SFX.suspendForBackground();
+    };
+    const handleStop = () => {
+      stopCompletely();
+      SFX.suspendForBackground();
+    };
+    const handleShow = () => {
+      if (!isPageHidden()) {
+        resumeFromBackground();
+        SFX.resumeFromBackground();
+      }
+    };
+
+    document.addEventListener('visibilitychange', () => {
+      if (isPageHidden()) handleHide();
+      else handleShow();
+    });
+    window.addEventListener('blur', handleHide);
+    window.addEventListener('focus', handleShow);
+    window.addEventListener('pagehide', handleStop);
+    window.addEventListener('pageshow', handleShow);
+    window.addEventListener('beforeunload', handleStop);
+    window.addEventListener('unload', handleStop);
+    document.addEventListener('freeze', handleStop);
+    document.addEventListener('resume', handleShow);
+
+    // Fallback: if mobile browser blocked auto-resume on focus, resume on next user gesture
+    const resumeOnGesture = () => {
+      if (!isPageHidden() && pausedByBackground) {
+        resumeFromBackground();
+      }
+    };
+    window.addEventListener('pointerdown', resumeOnGesture, { passive: true });
+    window.addEventListener('keydown', resumeOnGesture, { passive: true });
+  }
+
+  bindLifecycleListeners();
 
   return {
     get enabled() { return AudioPrefs.data.bgmEnabled; },
     get volume() { return AudioPrefs.data.bgmVolume; },
     unlockAndPlay() {
+      unlocked = true;
       applyState(true);
     },
+    pauseForBackground,
+    resumeFromBackground,
+    stopCompletely,
     setEnabled(val) {
       AudioPrefs.data.bgmEnabled = !!val;
       AudioPrefs.save();
+      if (!AudioPrefs.data.bgmEnabled) pausedByBackground = false;
       applyState(true);
       return AudioPrefs.data.bgmEnabled;
     },

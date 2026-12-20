@@ -138,22 +138,21 @@
           <button id="codexGoBattleBtn" type="button" class="btn-brass" style="padding:6px 14px;border-radius:8px;font-size:12px;">前往战斗 →</button>
         </div>
       </div>
-      <div class="codex-stats-bar">
-        <div class="codex-filter-group" role="tablist" aria-label="传统模式全服胜率筛选">
-          <button type="button" class="codex-pill-btn active" data-codex-mode="all">综合传统</button>
-          <button type="button" class="codex-pill-btn" data-codex-mode="1v1_classic">1v1 传统</button>
-          <button type="button" class="codex-pill-btn" data-codex-mode="2v2_classic">2v2 传统</button>
+      <div class="codex-search-bar">
+        <div class="codex-search-input-wrap">
+          <span class="codex-search-icon" aria-hidden="true">🔍</span>
+          <input
+            id="codexSearchInput"
+            type="text"
+            class="codex-search-input"
+            placeholder="搜索角色：支持中文名 / 全拼 / 首字母（如 诺蒂卡、nuodika、ndk）"
+            autocomplete="off"
+            spellcheck="false"
+            aria-label="搜索图鉴角色"
+          />
+          <button id="codexSearchClearBtn" type="button" class="codex-search-clear hidden" title="清空搜索" aria-label="清空搜索">✕</button>
         </div>
-        <div class="codex-filter-group" aria-label="图鉴排序">
-          <span class="codex-bar-label">排序</span>
-          <button type="button" class="codex-pill-btn active" data-codex-sort="default">默认</button>
-          <button type="button" class="codex-pill-btn" data-codex-sort="winrate">胜率 ↓</button>
-          <button type="button" class="codex-pill-btn" data-codex-sort="games">场次 ↓</button>
-        </div>
-        <div class="codex-stats-meta">
-          <span id="codexStatsSummary" class="tabular-nums">全服传统胜率加载中…</span>
-          <button id="codexRefreshStatsBtn" type="button" class="codex-refresh-btn" title="刷新全服胜率">↻ 刷新</button>
-        </div>
+        <span id="codexSearchMeta" class="codex-search-meta tabular-nums"></span>
       </div>
       <div id="codexGrid" class="char-grid-codex"></div>
     </section>

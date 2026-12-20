@@ -14,7 +14,7 @@ function bindDom() {
     'homeView', 'goBattleBtn', 'goCodexBtn', 'homeAvatarRibbon',
     'modeView', 'modeBackHomeBtn',
     'codexView', 'codexCountBadge', 'codexBackHomeBtn', 'codexGoBattleBtn', 'codexGrid',
-    'codexStatsSummary', 'codexRefreshStatsBtn',
+    'codexSearchInput', 'codexSearchClearBtn', 'codexSearchMeta',
     'selectView', 'selectRoundBadge', 'selectTitle', 'selectScoreGroup',
     'selectDotsPlayer', 'selectDotsAi', 'selectBackModeBtn',
     'draftSlotsBar', 'draftBlueSlots', 'draftRedSlots',
@@ -82,85 +82,137 @@ function renderHomeRibbon() {
   });
 }
 
-function renderCodex() {
-  els.codexCountBadge.textContent = `全员图鉴 · 共 ${CHARACTERS.length} 位角色`;
+// Pinyin syllables for all 50 playable characters (including common polyphones & aliases)
+const CHAR_PINYIN = {
+  nautika:      [['nuo', 'di', 'ka']],
+  beryl:        [['bei', 'li', 'er']],
+  aknight:      [['wei', 'xiu', 'kai']],
+  sotheby:      [['su', 'fu', 'bi']],
+  druvis:       [['hu', 'ji', 'sheng']],
+  char37:       [['37'], ['san', 'shi', 'qi']],
+  lucy:         [['lu', 'xi']],
+  isolde:       [['yi', 'suo', 'er', 'de']],
+  rhiannon:     [['xiao', 'rui', 'an', 'nong']],
+  charJ:        [['j']],
+  ulrich:       [['wu', 'er', 'li', 'xi']],
+  corvus:       [['gao', 'si', 'niao']],
+  semmelweis:   [['sai', 'mei', 'er', 'wei', 'si']],
+  greyblue:     [['hui', 'diao', 'lan'], ['hui', 'tiao', 'lan']],
+  enigma:       [['ya', 'mi']],
+  mercuria:     [['huan', 'zhuang', 'shui', 'xing']],
+  hedone:       [['he', 'duo', 'nie']],
+  spathodea:    [['ke', 'ran', 'dian']],
+  kakania:      [['ka', 'ka', 'ni', 'ya']],
+  hissabeth:    [['leng', 'zhou', 'liu'], ['leng', 'zhou', '6']],
+  peshta:       [['pei', 'shi', 'ta']],
+  rubuska:      [['ye', 'shu', 'mei']],
+  charon:       [['ka', 'rong']],
+  lorenz:       [['luo', 'lun', 'zi', 'hu', 'die']],
+  voyager:      [['yuan', 'lv'], ['yuan', 'lu']],
+  marianna:     [['ma', 'li', 'an', 'na']],
+  drake:        [['de', 'lei', 'ke']],
+  marcus:       [['ma', 'ku', 'si']],
+  chengheguang: [['cheng', 'he', 'guang']],
+  aisling:      [['ai', 'si', 'lin']],
+  cooper:       [['ku', 'po', 'hua', 'huan']],
+  bozeti:       [['bo', 'ze', 'di']],
+  charlie:      [['xia', 'li']],
+  liangyue:     [['liang', 'yue']],
+  lusijian:     [['lu', 'si', 'jian']],
+  evelyn:       [['yi', 'fu', 'lin']],
+  jiuniangzi:   [['qu', 'niang']],
+  dikke:        [['pa', 'mi', 'ai']],
+  twins:        [['shuang', 'sheng', 'wu', 'ling']],
+  marsha:       [['ma', 'er', 'sha']],
+  recoleta:     [['xu', 'gou', 'ji']],
+  silver_eagle: [['yin', 'zhuang', 'xiao', 'chun', 'que', 'er']],
+  narcissus:    [['na', 'xi', 'suo', 'si']],
+  igor:         [['yi', 'ge', 'er']],
+  medpocket:    [['tu', 'mao', 'shou', 'dai']],
+  moldir:       [['mo', 'li', 'de', 'er']],
+  nameless:     [['wu', 'ming', 'zhe']],
+  echosong:     [['hui', 'sheng', 'yao']],
+  bkornblume:   [['bo', 'lin', 'yi', 'dong'], ['bai', 'lin', 'yi', 'dong']],
+  sonetto:      [['shi', 'si', 'hang', 'shi'], ['shi', 'si', 'xing', 'shi'], ['14', 'hang', 'shi']]
+};
 
-  const modeFilter = GlobalStats.ui.modeFilter;
-  const sortBy = GlobalStats.ui.sortBy;
-  const modeLabels = {
-    all: '综合传统',
-    '1v1_classic': '1v1 传统',
-    '2v2_classic': '2v2 传统'
-  };
+let codexSearchQuery = '';
 
-  document.querySelectorAll('[data-codex-mode]').forEach(btn => {
-    btn.classList.toggle('active', btn.dataset.codexMode === modeFilter);
-  });
-  document.querySelectorAll('[data-codex-sort]').forEach(btn => {
-    btn.classList.toggle('active', btn.dataset.codexSort === sortBy);
-  });
+function escapeHtmlText(str) {
+  return String(str)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
 
-  if (els.codexRefreshStatsBtn) {
-    els.codexRefreshStatsBtn.disabled = GlobalStats.loading;
+function matchSyllablesFrom(syllables, sylIdx, query, qPos) {
+  if (qPos >= query.length) return true;
+  if (sylIdx >= syllables.length) return false;
+  const syl = syllables[sylIdx];
+  const rem = query.slice(qPos);
+
+  // Full syllable match or prefix match at the end of query
+  if (syl.startsWith(rem)) return true;
+  if (rem.startsWith(syl)) {
+    if (matchSyllablesFrom(syllables, sylIdx + 1, query, qPos + syl.length)) return true;
   }
-  if (els.codexStatsSummary) {
-    if (GlobalStats.loading && !GlobalStats.loaded) {
-      els.codexStatsSummary.textContent = '全服传统胜率加载中…';
-    } else if (GlobalStats.unavailable) {
-      els.codexStatsSummary.textContent = '全服数据未连接（部署至 Cloudflare Pages 并绑定 D1 后生效）';
-    } else {
-      const rounds = GlobalStats.getRoundCount(modeFilter);
-      els.codexStatsSummary.textContent = `${modeLabels[modeFilter] || '传统模式'} · 已收录 ${rounds} 轮对局（蓝红双方均计入）`;
+  // Initial-letter match for this syllable
+  if (rem[0] === syl[0]) {
+    if (matchSyllablesFrom(syllables, sylIdx + 1, query, qPos + 1)) return true;
+  }
+  return false;
+}
+
+function matchCharacterSearch(ch, rawQuery) {
+  const q = String(rawQuery || '').trim().toLowerCase().replace(/[\s\-_'’·]/g, '');
+  if (!q) return true;
+
+  // 1. Chinese / display name match
+  if (ch.name.toLowerCase().replace(/\s+/g, '').includes(q)) return true;
+
+  // 2. Pinyin full / initials / mixed syllable-prefix match
+  const variants = CHAR_PINYIN[ch.id] || [];
+  for (const syllables of variants) {
+    const fullPy = syllables.join('');
+    if (fullPy.includes(q)) return true;
+    const initials = syllables.map(s => s[0]).join('');
+    if (initials.includes(q)) return true;
+    for (let i = 0; i < syllables.length; i++) {
+      if (matchSyllablesFrom(syllables, i, q, 0)) return true;
     }
   }
 
-  const ordered = CHARACTERS.map((ch, idx) => ({
-    ch,
-    idx,
-    stat: GlobalStats.getCharStat(ch.id, modeFilter)
-  }));
+  return false;
+}
 
-  if (sortBy === 'winrate') {
-    ordered.sort((a, b) => {
-      const aHas = a.stat.games > 0 ? 1 : 0;
-      const bHas = b.stat.games > 0 ? 1 : 0;
-      if (bHas !== aHas) return bHas - aHas;
-      const wrDiff = (b.stat.winRate || 0) - (a.stat.winRate || 0);
-      if (Math.abs(wrDiff) > 0.001) return wrDiff;
-      if (b.stat.games !== a.stat.games) return b.stat.games - a.stat.games;
-      return a.idx - b.idx;
-    });
-  } else if (sortBy === 'games') {
-    ordered.sort((a, b) => {
-      if (b.stat.games !== a.stat.games) return b.stat.games - a.stat.games;
-      const wrDiff = (b.stat.winRate || 0) - (a.stat.winRate || 0);
-      if (Math.abs(wrDiff) > 0.001) return wrDiff;
-      return a.idx - b.idx;
-    });
+function renderCodex() {
+  const rawQuery = codexSearchQuery || '';
+  const trimmed = rawQuery.trim();
+  const filtered = CHARACTERS.filter(ch => matchCharacterSearch(ch, rawQuery));
+
+  els.codexCountBadge.textContent = `全员图鉴 · 共 ${CHARACTERS.length} 位角色`;
+  if (els.codexSearchClearBtn) {
+    els.codexSearchClearBtn.classList.toggle('hidden', !rawQuery);
+  }
+  if (els.codexSearchMeta) {
+    els.codexSearchMeta.textContent = trimmed
+      ? `匹配 ${filtered.length} / ${CHARACTERS.length} 位角色`
+      : `共 ${CHARACTERS.length} 位角色`;
   }
 
   els.codexGrid.innerHTML = '';
-  ordered.forEach(({ ch, stat }) => {
-    let wrTierClass = 'wr-empty';
-    let wrText = '--';
-    let wrPctWidth = 0;
-    let subText = '暂无传统对局';
+  if (filtered.length === 0) {
+    els.codexGrid.innerHTML = `
+      <div class="codex-empty-state">
+        未找到匹配「<b>${escapeHtmlText(trimmed)}</b>」的角色<br />
+        试试输入中文名、全拼（如 <b>nuodika</b>）或首字母（如 <b>ndk</b>）
+      </div>
+    `;
+    return;
+  }
 
-    if (stat.games > 0) {
-      wrPctWidth = Math.max(0, Math.min(100, stat.winRate));
-      wrText = `${stat.winRate.toFixed(1)}%`;
-      subText = `${stat.wins}胜 / ${stat.games}场${stat.games < 5 ? ' · 低样本' : ''}`;
-      if (stat.winRate >= 55) wrTierClass = 'wr-high';
-      else if (stat.winRate <= 45) wrTierClass = 'wr-low';
-      else wrTierClass = 'wr-mid';
-    } else if (GlobalStats.loading && !GlobalStats.loaded) {
-      wrText = '加载中';
-      subText = '同步全服胜率…';
-    } else if (GlobalStats.unavailable) {
-      wrText = '未连接';
-      subText = '等待云端接口';
-    }
-
+  filtered.forEach(ch => {
     const card = document.createElement('div');
     card.className = 'char-card';
     card.innerHTML = `
@@ -171,14 +223,6 @@ function renderCodex() {
         <div class="stat-mini"><span class="k">生命</span><span class="v tabular-nums">${ch.hp}</span></div>
         <div class="stat-mini"><span class="k">碰撞</span><span class="v tabular-nums">${ch.collisionDmg}</span></div>
         <div class="stat-mini"><span class="k">移速</span><span class="v tabular-nums">${ch.speedCells}</span></div>
-      </div>
-      <div class="codex-winrate-box tabular-nums ${wrTierClass}">
-        <div class="codex-wr-top">
-          <span class="codex-wr-label">全服胜率</span>
-          <span class="codex-wr-val">${wrText}</span>
-        </div>
-        <div class="codex-wr-track"><div class="codex-wr-fill" style="width:${wrPctWidth.toFixed(1)}%;"></div></div>
-        <div class="codex-wr-sub">${subText}</div>
       </div>
       <div class="card-short-skill">${ch.shortSkill}</div>
     `;
@@ -1233,26 +1277,29 @@ function wireEvents() {
     SFX.click();
     renderCodex();
     setActiveView('codex');
-    GlobalStats.fetchStats();
   });
-  document.querySelectorAll('[data-codex-mode]').forEach(btn => {
-    btn.addEventListener('click', () => {
-      SFX.click();
-      GlobalStats.ui.modeFilter = btn.dataset.codexMode || 'all';
+  if (els.codexSearchInput) {
+    els.codexSearchInput.addEventListener('input', () => {
+      codexSearchQuery = els.codexSearchInput.value || '';
       renderCodex();
     });
-  });
-  document.querySelectorAll('[data-codex-sort]').forEach(btn => {
-    btn.addEventListener('click', () => {
-      SFX.click();
-      GlobalStats.ui.sortBy = btn.dataset.codexSort || 'default';
-      renderCodex();
+    els.codexSearchInput.addEventListener('keydown', e => {
+      if (e.key === 'Escape' && els.codexSearchInput.value) {
+        els.codexSearchInput.value = '';
+        codexSearchQuery = '';
+        renderCodex();
+      }
     });
-  });
-  if (els.codexRefreshStatsBtn) {
-    els.codexRefreshStatsBtn.addEventListener('click', () => {
+  }
+  if (els.codexSearchClearBtn) {
+    els.codexSearchClearBtn.addEventListener('click', () => {
       SFX.click();
-      GlobalStats.fetchStats({ force: true });
+      if (els.codexSearchInput) {
+        els.codexSearchInput.value = '';
+        els.codexSearchInput.focus();
+      }
+      codexSearchQuery = '';
+      renderCodex();
     });
   }
   els.modeBackHomeBtn.addEventListener('click', () => { SFX.click(); setActiveView('home'); });
@@ -1590,6 +1637,5 @@ window.addEventListener('load', () => {
   wireEvents();
   renderHomeRibbon();
   setActiveView('home');
-  GlobalStats.fetchStats();
 });
 
