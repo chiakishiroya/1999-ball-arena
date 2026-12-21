@@ -18,7 +18,7 @@ const GlobalStats = (() => {
     if (blue.length !== expected || red.length !== expected) return;
 
     try {
-      await fetch('/api/report', {
+      await fetch('./api/report', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         keepalive: true,
