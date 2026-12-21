@@ -6,10 +6,11 @@ let lastTs = 0;
 
 function bindDom() {
   const ids = [
+    'loadingScreen', 'loadingProgressFill', 'loadingProgressPct', 'loadingProgressCount', 'loadingStatusText', 'appShell',
     'brandHomeBtn', 'headerScorePill', 'headerDotsPlayer', 'headerDotsAi',
     'headerHomeBtn', 'headerSettingsBtn', 'homeSettingsBtn', 'resetMatchBtn',
     'settingsModal', 'settingsCloseBtn',
-    'bgmToggleBtn', 'bgmVolumeRange', 'bgmVolumeVal',
+    'bgmToggleBtn', 'bgmVolumeRange', 'bgmVolumeVal', 'bgmTrackList',
     'sfxToggleBtn', 'sfxVolumeRange', 'sfxVolumeVal',
     'homeView', 'goBattleBtn', 'goCodexBtn', 'homeAvatarRibbon',
     'modeView', 'modeBackHomeBtn',
@@ -1307,6 +1308,36 @@ function wireEvents() {
   els.codexGoBattleBtn.addEventListener('click', () => { SFX.click(); setActiveView('mode'); });
   els.selectBackModeBtn.addEventListener('click', () => { SFX.click(); setActiveView('mode'); });
 
+  function renderBgmTrackList() {
+    if (!els.bgmTrackList || !BGM.tracks) return;
+    const currentId = BGM.trackId;
+    els.bgmTrackList.innerHTML = '';
+    BGM.tracks.forEach((track, idx) => {
+      const active = track.id === currentId;
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'bgm-track-btn' + (active ? ' is-active' : '');
+      btn.setAttribute('role', 'radio');
+      btn.setAttribute('aria-checked', String(active));
+      btn.dataset.trackId = track.id;
+      btn.innerHTML = `
+        <span class="bgm-track-info">
+          <span class="bgm-track-name">0${idx + 1} · ${escapeHtmlText(track.name)}</span>
+          <span class="bgm-track-sub">${escapeHtmlText(track.sub)}</span>
+        </span>
+        <span class="bgm-track-badge">${active ? (BGM.enabled ? '♪ 播放中' : '已选中') : '切换'}</span>
+      `;
+      btn.addEventListener('click', () => {
+        if (!BGM.enabled) BGM.setEnabled(true);
+        if (BGM.volume <= 0.001) BGM.setVolume(0.45);
+        BGM.setTrack(track.id);
+        SFX.click();
+        syncSettingsUI();
+      });
+      els.bgmTrackList.appendChild(btn);
+    });
+  }
+
   function syncSettingsUI() {
     if (!els.bgmToggleBtn) return;
     const bgmOn = BGM.enabled;
@@ -1316,6 +1347,7 @@ function wireEvents() {
     els.bgmToggleBtn.querySelector('.settings-switch-text').textContent = bgmOn ? '开启' : '关闭';
     els.bgmVolumeRange.value = String(bgmPct);
     els.bgmVolumeVal.textContent = bgmPct + '%';
+    renderBgmTrackList();
 
     const sfxOn = SFX.enabled;
     const sfxPct = Math.round(SFX.volume * 100);
@@ -1631,11 +1663,42 @@ function wireEvents() {
   });
 }
 
+function updateLoadingUI(loaded, total, statusText) {
+  const safeTotal = Math.max(1, total || 1);
+  const safeLoaded = Math.max(0, Math.min(safeTotal, loaded || 0));
+  const pct = Math.round((safeLoaded / safeTotal) * 100);
+  if (els.loadingProgressFill) els.loadingProgressFill.style.width = `${pct}%`;
+  if (els.loadingProgressPct) els.loadingProgressPct.textContent = `${pct}%`;
+  if (els.loadingProgressCount) els.loadingProgressCount.textContent = `${safeLoaded} / ${safeTotal}`;
+  if (els.loadingStatusText && statusText) els.loadingStatusText.textContent = statusText;
+}
+
+function finishLoadingScreen() {
+  if (els.appShell) els.appShell.classList.remove('is-preloading');
+  if (els.loadingScreen) {
+    els.loadingScreen.classList.add('is-done');
+    setTimeout(() => {
+      if (els.loadingScreen) els.loadingScreen.classList.add('hidden');
+    }, 450);
+  }
+}
+
 window.addEventListener('load', () => {
-  preloadAvatars();
   bindDom();
   wireEvents();
   renderHomeRibbon();
   setActiveView('home');
+
+  const loaderPromise = typeof preloadGameAssets === 'function'
+    ? preloadGameAssets(({ loaded, total, statusText }) => {
+        updateLoadingUI(loaded, total, statusText);
+      })
+    : Promise.resolve();
+
+  loaderPromise.finally(() => {
+    const total = Object.keys(AVATARS).length + Object.keys(FULL_ART).length + 2;
+    updateLoadingUI(total, total, '资源加载完成，正在进入竞技场…');
+    setTimeout(finishLoadingScreen, 180);
+  });
 });
 

@@ -7,14 +7,38 @@
   <link rel="stylesheet" href="./css/styles.css" />
 </head>
 <body>
-  <div class="app-shell">
+  <!-- ==================== LOADING SCREEN (PRELOADER) ==================== -->
+  <div id="loadingScreen" class="loading-screen" role="status" aria-live="polite" aria-label="正在加载游戏资源">
+    <div class="loading-card panel-1999">
+      <div class="loading-crest-wrap" aria-hidden="true">
+        <div class="loading-crest-ring"></div>
+        <span class="loading-crest font-serif-1999">99</span>
+      </div>
+      <div class="loading-kicker">◆ REVERSE: 1999 · BALL ARENA ◆</div>
+      <h1 class="loading-title font-serif-1999">1999 弹球竞技场</h1>
+      <div class="loading-progress-wrap">
+        <div class="loading-progress-track">
+          <div id="loadingProgressFill" class="loading-progress-fill" style="width:0%;"></div>
+        </div>
+        <div class="loading-progress-meta tabular-nums">
+          <span id="loadingStatusText" class="loading-status-text">正在加载角色立绘与音频资源…</span>
+          <span class="loading-progress-nums">
+            <span id="loadingProgressCount">0 / 0</span>
+            <span id="loadingProgressPct" class="loading-progress-pct">0%</span>
+          </span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="appShell" class="app-shell is-preloading">
     <!-- ==================== TOP HEADER ==================== -->
     <header class="panel-1999 top-header">
       <button id="brandHomeBtn" type="button" class="brand-btn" title="返回主页">
         <span class="brand-crest font-serif-1999">99</span>
         <span>
           <span class="brand-title font-serif-1999" style="display:block;">1999 弹球竞技场</span>
-          <span class="brand-sub">REVERSE ARENA · 47 ARCANISTS</span>
+          <span class="brand-sub">BALL ARENA · 50 ARCANISTS</span>
         </span>
       </button>
 
@@ -55,7 +79,7 @@
         <button id="goCodexBtn" type="button" class="home-menu-item">
           <span class="menu-index tabular-nums">02</span>
           <span class="menu-label font-serif-1999">图鉴</span>
-          <span class="menu-meta">47位角色</span>
+          <span class="menu-meta">50位角色</span>
         </button>
         <button id="homeSettingsBtn" type="button" class="home-menu-item">
           <span class="menu-index tabular-nums">03</span>
@@ -65,7 +89,7 @@
       </nav>
 
       <div class="home-corner-meta" aria-hidden="true">
-        <span>THE STORM · 47 ARCANISTS</span>
+        <span>THE STORM · 50 ARCANISTS</span>
         <span>1v1 / 2v2 AUTOMATED ARENA</span>
       </div>
 
@@ -423,6 +447,10 @@
         <div class="settings-slider-row">
           <input id="bgmVolumeRange" type="range" min="0" max="100" step="1" value="45" class="settings-range" aria-label="背景音乐音量" />
           <span id="bgmVolumeVal" class="settings-vol-val tabular-nums">45%</span>
+        </div>
+        <div class="bgm-track-section">
+          <div class="bgm-track-label">曲目切换</div>
+          <div id="bgmTrackList" class="bgm-track-list" role="radiogroup" aria-label="背景音乐曲目选择"></div>
         </div>
       </div>
 

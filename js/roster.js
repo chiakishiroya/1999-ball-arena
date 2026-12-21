@@ -1,115 +1,116 @@
-/* === MODULE: ROSTER DATA (47 Playable Characters + Summons) === */
+/* === MODULE: ROSTER DATA (50 Playable Characters + Summons) === */
+const COVER_POSTER_SRC = "./assets/images/cover-poster.webp";
 const AVATARS = {
-  "nautika": "./assets/images/avatars/nautika.jpg",
-  "beryl": "./assets/images/avatars/beryl.jpg",
-  "aknight": "./assets/images/avatars/aknight.jpg",
-  "sotheby": "./assets/images/avatars/sotheby.jpg",
-  "druvis": "./assets/images/avatars/druvis.jpg",
-  "char37": "./assets/images/avatars/char37.jpg",
-  "lucy": "./assets/images/avatars/lucy.jpg",
-  "isolde": "./assets/images/avatars/isolde.jpg",
-  "rhiannon": "./assets/images/avatars/rhiannon.jpg",
-  "charJ": "./assets/images/avatars/charJ.jpg",
-  "ulrich": "./assets/images/avatars/ulrich.jpg",
-  "corvus": "./assets/images/avatars/corvus.jpg",
-  "semmelweis": "./assets/images/avatars/semmelweis.jpg",
-  "greyblue": "./assets/images/avatars/greyblue.jpg",
-  "enigma": "./assets/images/avatars/enigma.jpg",
-  "mercuria": "./assets/images/avatars/mercuria.jpg",
-  "hedone": "./assets/images/avatars/hedone.jpg",
-  "spathodea": "./assets/images/avatars/spathodea.jpg",
-  "kakania": "./assets/images/avatars/kakania.jpg",
-  "hissabeth": "./assets/images/avatars/hissabeth.jpg",
-  "peshta": "./assets/images/avatars/peshta.jpg",
-  "rubuska": "./assets/images/avatars/rubuska.jpg",
-  "charon": "./assets/images/avatars/charon.jpg",
-  "lorenz": "./assets/images/avatars/lorenz.jpg",
-  "voyager": "./assets/images/avatars/voyager.jpg",
-  "marianna": "./assets/images/avatars/marianna.jpg",
-  "drake": "./assets/images/avatars/drake.jpg",
-  "marcus": "./assets/images/avatars/marcus.jpg",
-  "chengheguang": "./assets/images/avatars/chengheguang.jpg",
-  "aisling": "./assets/images/avatars/aisling.jpg",
-  "cooper": "./assets/images/avatars/cooper.jpg",
-  "bozeti": "./assets/images/avatars/bozeti.jpg",
-  "charlie": "./assets/images/avatars/charlie.jpg",
-  "liangyue": "./assets/images/avatars/liangyue.jpg",
-  "lusijian": "./assets/images/avatars/lusijian.jpg",
-  "evelyn": "./assets/images/avatars/evelyn.jpg",
-  "jiuniangzi": "./assets/images/avatars/jiuniangzi.jpg",
-  "dikke": "./assets/images/avatars/dikke.jpg",
-  "twins": "./assets/images/avatars/twins.jpg",
-  "twins_left": "./assets/images/avatars/twins_left.jpg",
-  "twins_right": "./assets/images/avatars/twins_right.jpg",
-  "marsha": "./assets/images/avatars/marsha.jpg",
-  "recoleta": "./assets/images/avatars/recoleta.jpg",
-  "silver_eagle": "./assets/images/avatars/silver_eagle.jpg",
-  "narcissus": "./assets/images/avatars/narcissus.jpg",
-  "igor": "./assets/images/avatars/igor.jpg",
-  "medpocket": "./assets/images/avatars/medpocket.jpg",
-  "moldir": "./assets/images/avatars/moldir.jpg",
-  "nameless": "./assets/images/avatars/nameless.jpg",
-  "echosong": "./assets/images/avatars/echosong.jpg",
-  "bkornblume": "./assets/images/avatars/bkornblume.jpg",
-  "sonetto": "./assets/images/avatars/sonetto.jpg",
-  "glyndwr": "./assets/images/avatars/glyndwr.jpg",
-  "mud_golem": "./assets/images/avatars/mud_golem.jpg",
-  "training_dummy": "./assets/images/avatars/training_dummy.jpg"
+  "nautika": "./assets/images/original/avatars/nautika.webp",
+  "beryl": "./assets/images/original/avatars/beryl.webp",
+  "aknight": "./assets/images/original/avatars/aknight.webp",
+  "sotheby": "./assets/images/original/avatars/sotheby.webp",
+  "druvis": "./assets/images/original/avatars/druvis.webp",
+  "char37": "./assets/images/original/avatars/char37.webp",
+  "lucy": "./assets/images/original/avatars/lucy.webp",
+  "isolde": "./assets/images/original/avatars/isolde.webp",
+  "rhiannon": "./assets/images/original/avatars/rhiannon.webp",
+  "charJ": "./assets/images/original/avatars/charJ.webp",
+  "ulrich": "./assets/images/original/avatars/ulrich.webp",
+  "corvus": "./assets/images/original/avatars/corvus.webp",
+  "semmelweis": "./assets/images/original/avatars/semmelweis.webp",
+  "greyblue": "./assets/images/original/avatars/greyblue.webp",
+  "enigma": "./assets/images/original/avatars/enigma.webp",
+  "mercuria": "./assets/images/original/avatars/mercuria.webp",
+  "hedone": "./assets/images/original/avatars/hedone.webp",
+  "spathodea": "./assets/images/original/avatars/spathodea.webp",
+  "kakania": "./assets/images/original/avatars/kakania.webp",
+  "hissabeth": "./assets/images/original/avatars/hissabeth.webp",
+  "peshta": "./assets/images/original/avatars/peshta.webp",
+  "rubuska": "./assets/images/original/avatars/rubuska.webp",
+  "charon": "./assets/images/original/avatars/charon.webp",
+  "lorenz": "./assets/images/original/avatars/lorenz.webp",
+  "voyager": "./assets/images/original/avatars/voyager.webp",
+  "marianna": "./assets/images/original/avatars/marianna.webp",
+  "drake": "./assets/images/original/avatars/drake.webp",
+  "marcus": "./assets/images/original/avatars/marcus.webp",
+  "chengheguang": "./assets/images/original/avatars/chengheguang.webp",
+  "aisling": "./assets/images/original/avatars/aisling.webp",
+  "cooper": "./assets/images/original/avatars/cooper.webp",
+  "bozeti": "./assets/images/original/avatars/bozeti.webp",
+  "charlie": "./assets/images/original/avatars/charlie.webp",
+  "liangyue": "./assets/images/original/avatars/liangyue.webp",
+  "lusijian": "./assets/images/original/avatars/lusijian.webp",
+  "evelyn": "./assets/images/original/avatars/evelyn.webp",
+  "jiuniangzi": "./assets/images/original/avatars/jiuniangzi.webp",
+  "dikke": "./assets/images/original/avatars/dikke.webp",
+  "twins": "./assets/images/original/avatars/twins.webp",
+  "twins_left": "./assets/images/original/avatars/twins_left.webp",
+  "twins_right": "./assets/images/original/avatars/twins_right.webp",
+  "marsha": "./assets/images/original/avatars/marsha.webp",
+  "recoleta": "./assets/images/original/avatars/recoleta.webp",
+  "silver_eagle": "./assets/images/original/avatars/silver_eagle.webp",
+  "narcissus": "./assets/images/original/avatars/narcissus.webp",
+  "igor": "./assets/images/original/avatars/igor.webp",
+  "medpocket": "./assets/images/original/avatars/medpocket.webp",
+  "moldir": "./assets/images/original/avatars/moldir.webp",
+  "nameless": "./assets/images/original/avatars/nameless.webp",
+  "echosong": "./assets/images/original/avatars/echosong.webp",
+  "bkornblume": "./assets/images/original/avatars/bkornblume.webp",
+  "sonetto": "./assets/images/original/avatars/sonetto.webp",
+  "glyndwr": "./assets/images/original/avatars/glyndwr.webp",
+  "mud_golem": "./assets/images/original/avatars/mud_golem.webp",
+  "training_dummy": "./assets/images/original/avatars/training_dummy.webp"
 };
 
 const FULL_ART = {
-  "aisling": "./assets/images/full_art/aisling.webp",
-  "aknight": "./assets/images/full_art/aknight.webp",
-  "beryl": "./assets/images/full_art/beryl.webp",
-  "bkornblume": "./assets/images/full_art/bkornblume.webp",
-  "bozeti": "./assets/images/full_art/bozeti.webp",
-  "char37": "./assets/images/full_art/char37.webp",
-  "charJ": "./assets/images/full_art/charJ.webp",
-  "charlie": "./assets/images/full_art/charlie.webp",
-  "charon": "./assets/images/full_art/charon.webp",
-  "chengheguang": "./assets/images/full_art/chengheguang.webp",
-  "cooper": "./assets/images/full_art/cooper.webp",
-  "corvus": "./assets/images/full_art/corvus.webp",
-  "dikke": "./assets/images/full_art/dikke.webp",
-  "drake": "./assets/images/full_art/drake.webp",
-  "druvis": "./assets/images/full_art/druvis.webp",
-  "echosong": "./assets/images/full_art/echosong.webp",
-  "enigma": "./assets/images/full_art/enigma.webp",
-  "evelyn": "./assets/images/full_art/evelyn.webp",
-  "greyblue": "./assets/images/full_art/greyblue.webp",
-  "hedone": "./assets/images/full_art/hedone.webp",
-  "hissabeth": "./assets/images/full_art/hissabeth.webp",
-  "igor": "./assets/images/full_art/igor.webp",
-  "isolde": "./assets/images/full_art/isolde.webp",
-  "jiuniangzi": "./assets/images/full_art/jiuniangzi.webp",
-  "kakania": "./assets/images/full_art/kakania.webp",
-  "liangyue": "./assets/images/full_art/liangyue.webp",
-  "lorenz": "./assets/images/full_art/lorenz.webp",
-  "lucy": "./assets/images/full_art/lucy.webp",
-  "lusijian": "./assets/images/full_art/lusijian.webp",
-  "marcus": "./assets/images/full_art/marcus.webp",
-  "marianna": "./assets/images/full_art/marianna.webp",
-  "marsha": "./assets/images/full_art/marsha.webp",
-  "medpocket": "./assets/images/full_art/medpocket.webp",
-  "mercuria": "./assets/images/full_art/mercuria.webp",
-  "moldir": "./assets/images/full_art/moldir.webp",
-  "nameless": "./assets/images/full_art/nameless.webp",
-  "narcissus": "./assets/images/full_art/narcissus.webp",
-  "nautika": "./assets/images/full_art/nautika.webp",
-  "peshta": "./assets/images/full_art/peshta.webp",
-  "recoleta": "./assets/images/full_art/recoleta.webp",
-  "rhiannon": "./assets/images/full_art/rhiannon.webp",
-  "rubuska": "./assets/images/full_art/rubuska.webp",
-  "semmelweis": "./assets/images/full_art/semmelweis.webp",
-  "silver_eagle": "./assets/images/full_art/silver_eagle.webp",
-  "sonetto": "./assets/images/full_art/sonetto.webp",
-  "sotheby": "./assets/images/full_art/sotheby.webp",
-  "spathodea": "./assets/images/full_art/spathodea.webp",
-  "twins": "./assets/images/full_art/twins.webp",
-  "twins_left": "./assets/images/full_art/twins_left.webp",
-  "twins_right": "./assets/images/full_art/twins_right.webp",
-  "ulrich": "./assets/images/full_art/ulrich.webp",
-  "voyager": "./assets/images/full_art/voyager.webp"
+  "aisling": "./assets/images/original/full_art/aisling.webp",
+  "aknight": "./assets/images/original/full_art/aknight.webp",
+  "beryl": "./assets/images/original/full_art/beryl.webp",
+  "bkornblume": "./assets/images/original/full_art/bkornblume.webp",
+  "bozeti": "./assets/images/original/full_art/bozeti.webp",
+  "char37": "./assets/images/original/full_art/char37.webp",
+  "charJ": "./assets/images/original/full_art/charJ.webp",
+  "charlie": "./assets/images/original/full_art/charlie.webp",
+  "charon": "./assets/images/original/full_art/charon.webp",
+  "chengheguang": "./assets/images/original/full_art/chengheguang.webp",
+  "cooper": "./assets/images/original/full_art/cooper.webp",
+  "corvus": "./assets/images/original/full_art/corvus.webp",
+  "dikke": "./assets/images/original/full_art/dikke.webp",
+  "drake": "./assets/images/original/full_art/drake.webp",
+  "druvis": "./assets/images/original/full_art/druvis.webp",
+  "echosong": "./assets/images/original/full_art/echosong.webp",
+  "enigma": "./assets/images/original/full_art/enigma.webp",
+  "evelyn": "./assets/images/original/full_art/evelyn.webp",
+  "greyblue": "./assets/images/original/full_art/greyblue.webp",
+  "hedone": "./assets/images/original/full_art/hedone.webp",
+  "hissabeth": "./assets/images/original/full_art/hissabeth.webp",
+  "igor": "./assets/images/original/full_art/igor.webp",
+  "isolde": "./assets/images/original/full_art/isolde.webp",
+  "jiuniangzi": "./assets/images/original/full_art/jiuniangzi.webp",
+  "kakania": "./assets/images/original/full_art/kakania.webp",
+  "liangyue": "./assets/images/original/full_art/liangyue.webp",
+  "lorenz": "./assets/images/original/full_art/lorenz.webp",
+  "lucy": "./assets/images/original/full_art/lucy.webp",
+  "lusijian": "./assets/images/original/full_art/lusijian.webp",
+  "marcus": "./assets/images/original/full_art/marcus.webp",
+  "marianna": "./assets/images/original/full_art/marianna.webp",
+  "marsha": "./assets/images/original/full_art/marsha.webp",
+  "medpocket": "./assets/images/original/full_art/medpocket.webp",
+  "mercuria": "./assets/images/original/full_art/mercuria.webp",
+  "moldir": "./assets/images/original/full_art/moldir.webp",
+  "nameless": "./assets/images/original/full_art/nameless.webp",
+  "narcissus": "./assets/images/original/full_art/narcissus.webp",
+  "nautika": "./assets/images/original/full_art/nautika.webp",
+  "peshta": "./assets/images/original/full_art/peshta.webp",
+  "recoleta": "./assets/images/original/full_art/recoleta.webp",
+  "rhiannon": "./assets/images/original/full_art/rhiannon.webp",
+  "rubuska": "./assets/images/original/full_art/rubuska.webp",
+  "semmelweis": "./assets/images/original/full_art/semmelweis.webp",
+  "silver_eagle": "./assets/images/original/full_art/silver_eagle.webp",
+  "sonetto": "./assets/images/original/full_art/sonetto.webp",
+  "sotheby": "./assets/images/original/full_art/sotheby.webp",
+  "spathodea": "./assets/images/original/full_art/spathodea.webp",
+  "twins": "./assets/images/original/full_art/twins.webp",
+  "twins_left": "./assets/images/original/full_art/twins_left.webp",
+  "twins_right": "./assets/images/original/full_art/twins_right.webp",
+  "ulrich": "./assets/images/original/full_art/ulrich.webp",
+  "voyager": "./assets/images/original/full_art/voyager.webp"
 };
 
 // Strictly 0-digit shortSkill (no Arabic digits, no Chinese numerals)
@@ -368,12 +369,88 @@ const CHARACTERS = [
 
 const CHAR_MAP = Object.fromEntries(CHARACTERS.map(c => [c.id, c]));
 const IMAGE_CACHE = {};
+const FULL_IMAGE_CACHE = {};
+
+function preloadSingleImage(src, cacheMap, key) {
+  return new Promise(resolve => {
+    const img = new Image();
+    let settled = false;
+    const done = () => {
+      if (settled) return;
+      settled = true;
+      resolve(img);
+    };
+    img.onload = () => {
+      if (typeof img.decode === 'function') {
+        img.decode().catch(() => {}).finally(done);
+      } else {
+        done();
+      }
+    };
+    img.onerror = done;
+    img.src = src;
+    if (cacheMap && key) cacheMap[key] = img;
+    if (img.complete && img.naturalWidth > 0) done();
+  });
+}
 
 function preloadAvatars() {
   Object.entries(AVATARS).forEach(([id, src]) => {
-    const img = new Image();
-    img.src = src;
-    IMAGE_CACHE[id] = img;
+    if (!IMAGE_CACHE[id]) {
+      const img = new Image();
+      img.src = src;
+      IMAGE_CACHE[id] = img;
+    }
+  });
+}
+
+function preloadGameAssets(onProgress) {
+  const imageJobs = [
+    { src: COVER_POSTER_SRC, cache: null, key: null, label: '正在加载主界面封面…' },
+    ...Object.entries(AVATARS).map(([id, src]) => ({
+      src, cache: IMAGE_CACHE, key: id, label: '正在加载角色头像…'
+    })),
+    ...Object.entries(FULL_ART).map(([id, src]) => ({
+      src, cache: FULL_IMAGE_CACHE, key: id, label: '正在加载角色立绘…'
+    }))
+  ];
+  const hasBgmPreload = (typeof BGM !== 'undefined' && typeof BGM.preloadActiveTrack === 'function');
+  const total = imageJobs.length + (hasBgmPreload ? 1 : 0);
+  let loaded = 0;
+
+  const notify = (statusText) => {
+    if (typeof onProgress === 'function') {
+      onProgress({ loaded, total, statusText });
+    }
+  };
+  notify('正在准备游戏资源…');
+
+  const tasks = imageJobs.map(job =>
+    preloadSingleImage(job.src, job.cache, job.key).then(() => {
+      loaded += 1;
+      notify(job.label);
+    })
+  );
+
+  if (hasBgmPreload) {
+    tasks.push(
+      BGM.preloadActiveTrack(8000).then(() => {
+        loaded += 1;
+        notify('正在加载背景音乐…');
+      })
+    );
+  }
+
+  return new Promise(resolve => {
+    let finished = false;
+    const finish = () => {
+      if (finished) return;
+      finished = true;
+      clearTimeout(safetyTimer);
+      resolve();
+    };
+    const safetyTimer = setTimeout(finish, 25000);
+    Promise.all(tasks).then(finish);
   });
 }
 

@@ -2,10 +2,27 @@
 
 // ---- 1. Persistent Audio Settings, Procedural Web Audio SFX & 8-bit BGM ----
 const AUDIO_STORE_KEY = 'arena1999_audio_v1';
-const BGM_DATA_URI = "./assets/audio/bgm.mp3";
+const BGM_TRACKS = [
+  {
+    id: 'classic',
+    name: '经典竞技场',
+    sub: '8-bit 完整版 · 03:00',
+    src: './assets/audio/bgm_classic.m4a'
+  },
+  {
+    id: 'groove',
+    name: '复古律动',
+    sub: '8-bit 节拍 · 02:59',
+    src: './assets/audio/bgm_groove.m4a'
+  }
+];
+
+function findBgmTrack(trackId) {
+  return BGM_TRACKS.find(t => t.id === trackId) || BGM_TRACKS[0];
+}
 
 const AudioPrefs = (() => {
-  const defaults = { sfxEnabled: true, sfxVolume: 0.8, bgmEnabled: true, bgmVolume: 0.45 };
+  const defaults = { sfxEnabled: true, sfxVolume: 0.8, bgmEnabled: true, bgmVolume: 0.45, bgmTrackId: BGM_TRACKS[0].id };
   let data = { ...defaults };
   try {
     if (typeof localStorage !== 'undefined') {
@@ -19,6 +36,9 @@ const AudioPrefs = (() => {
         }
         if (typeof parsed.bgmVolume === 'number' && !Number.isNaN(parsed.bgmVolume)) {
           data.bgmVolume = Math.max(0, Math.min(1, parsed.bgmVolume));
+        }
+        if (typeof parsed.bgmTrackId === 'string' && BGM_TRACKS.some(t => t.id === parsed.bgmTrackId)) {
+          data.bgmTrackId = parsed.bgmTrackId;
         }
       }
     }
@@ -125,6 +145,7 @@ const SFX = (() => {
 
 const BGM = (() => {
   let audio = null;
+  let loadedTrackId = null;
   let unlocked = false;
   let pausedByBackground = false;
   let lifecycleBound = false;
@@ -133,12 +154,25 @@ const BGM = (() => {
     return typeof document !== 'undefined' && (document.hidden || document.visibilityState === 'hidden');
   }
 
+  function getActiveTrack() {
+    return findBgmTrack(AudioPrefs.data.bgmTrackId);
+  }
+
   function ensureAudio() {
-    if (!audio && typeof Audio !== 'undefined' && BGM_DATA_URI) {
-      audio = new Audio(BGM_DATA_URI);
+    const track = getActiveTrack();
+    if (!audio && typeof Audio !== 'undefined' && track && track.src) {
+      audio = new Audio(track.src);
       audio.loop = true;
       audio.preload = 'auto';
       audio.volume = AudioPrefs.data.bgmEnabled ? AudioPrefs.data.bgmVolume : 0;
+      loadedTrackId = track.id;
+    } else if (audio && track && loadedTrackId !== track.id) {
+      try { audio.pause(); } catch (_) {}
+      audio.src = track.src;
+      audio.loop = true;
+      audio.currentTime = 0;
+      audio.load();
+      loadedTrackId = track.id;
     }
     return audio;
   }
@@ -239,6 +273,50 @@ const BGM = (() => {
   return {
     get enabled() { return AudioPrefs.data.bgmEnabled; },
     get volume() { return AudioPrefs.data.bgmVolume; },
+    get tracks() { return BGM_TRACKS; },
+    get trackId() { return getActiveTrack().id; },
+    get currentTrack() { return getActiveTrack(); },
+    preloadActiveTrack(timeoutMs = 8000) {
+      return new Promise(resolve => {
+        const a = ensureAudio();
+        if (!a || a.readyState >= 3) {
+          resolve(true);
+          return;
+        }
+        let done = false;
+        const finish = (ok) => {
+          if (done) return;
+          done = true;
+          clearTimeout(timer);
+          a.removeEventListener('canplaythrough', onReady);
+          a.removeEventListener('canplay', onReady);
+          a.removeEventListener('loadeddata', onReady);
+          a.removeEventListener('error', onErr);
+          resolve(ok);
+        };
+        const onReady = () => finish(true);
+        const onErr = () => finish(false);
+        const timer = setTimeout(() => finish(false), timeoutMs);
+        a.addEventListener('canplaythrough', onReady, { once: true });
+        a.addEventListener('canplay', onReady, { once: true });
+        a.addEventListener('loadeddata', onReady, { once: true });
+        a.addEventListener('error', onErr, { once: true });
+        try { a.load(); } catch (_) { finish(false); }
+      });
+    },
+    setTrack(trackId) {
+      const nextTrack = findBgmTrack(trackId);
+      const changed = nextTrack.id !== AudioPrefs.data.bgmTrackId || loadedTrackId !== nextTrack.id;
+      AudioPrefs.data.bgmTrackId = nextTrack.id;
+      AudioPrefs.save();
+      const a = ensureAudio();
+      if (a && changed) {
+        try { a.currentTime = 0; } catch (_) {}
+      }
+      unlocked = true;
+      applyState(true);
+      return nextTrack;
+    },
     unlockAndPlay() {
       unlocked = true;
       applyState(true);
