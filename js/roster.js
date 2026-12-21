@@ -1,5 +1,15 @@
 /* === MODULE: ROSTER DATA (50 Playable Characters + Summons) === */
 const COVER_POSTER_SRC = "./assets/images/cover-poster.webp";
+const COVER_POSTER_WIDE_SRC = "./assets/images/cover-poster-wide.webp";
+
+function getActiveCoverPosterSrc() {
+  if (typeof window !== 'undefined' && typeof window.matchMedia === 'function') {
+    if (window.matchMedia('(min-width: 821px) and (orientation: landscape)').matches) {
+      return COVER_POSTER_WIDE_SRC;
+    }
+  }
+  return COVER_POSTER_SRC;
+}
 const AVATARS = {
   "nautika": "./assets/images/original/avatars/nautika.webp",
   "beryl": "./assets/images/original/avatars/beryl.webp",
@@ -406,7 +416,7 @@ function preloadAvatars() {
 
 function preloadGameAssets(onProgress) {
   const imageJobs = [
-    { src: COVER_POSTER_SRC, cache: null, key: null, label: '正在加载主界面封面…' },
+    { src: getActiveCoverPosterSrc(), cache: null, key: null, label: '正在加载主界面封面…' },
     ...Object.entries(AVATARS).map(([id, src]) => ({
       src, cache: IMAGE_CACHE, key: id, label: '正在加载角色头像…'
     })),
