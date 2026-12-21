@@ -545,6 +545,7 @@ function initBattleEntities() {
     if (b.id === 'isolde') {
       const initR = (is2v2Mode() ? 5.0 : 4.0) * C;
       state.isoldeZone = { ownerUid: b.uid, team: b.team, cx: S / 2, cy: S / 2, radius: initR };
+      SFX.char('isolde', 'ring');
     }
     if (b.id === 'rhiannon') {
       const ang = Math.random() * Math.PI * 2;
@@ -563,6 +564,7 @@ function initBattleEntities() {
         selfHealTick: 0.75, auraHealTick: 0.75,
         charging: false, chargeWindup: 0, chargeTargetX: 0, chargeTargetY: 0, chargeHitUids: new Set()
       });
+      SFX.char('rhiannon', 'horn');
     }
     if (b.id === 'ulrich') {
       spawnUlrichTurret(b);
@@ -611,6 +613,7 @@ function initBattleEntities() {
           isoldeTickCd: 0, glyndwrBuffTimer: 0
         });
       }
+      SFX.char('kakania', 'mirror');
     }
     if (b.id === 'rubuska') {
       b.rubuskaBatCd = 3.5;
@@ -708,7 +711,7 @@ function fireLucyBolts(b, count) {
       dmg: 5, color: '#38bdf8', bounces: 1
     });
   }
-  SFX.laser();
+  SFX.char('lucy', 'volley');
 }
 
 function spawnUlrichTurret(owner) {
@@ -721,7 +724,7 @@ function spawnUlrichTurret(owner) {
     y: Math.max(m, Math.min(state.arenaSize - m, owner.y)),
     hp: 1, radius: state.cellSize * 0.34, fireTick: 1.3
   });
-  SFX.shield();
+  SFX.char('ulrich', 'deploy');
 }
 
 
@@ -871,7 +874,7 @@ function resolveSkillWallCollisions(u, vxKey = 'vx', vyKey = 'vy', opts = {}) {
         u[vxKey] = vx - 2 * dot * nx;
         u[vyKey] = vy - 2 * dot * ny;
       }
-      SFX.shield();
+      SFX.char('cooper', 'block');
       if (u.team !== cb.team && !opts.noCooperCounter) {
         const cd = cb.cooperHitCds[u.uid] || 0;
         if (cd <= 0) {
@@ -1502,7 +1505,7 @@ function updateCharacterSkills(dt) {
                 blastRadius: 0.8 * C
               });
               applyHeal(b, 1, '#c4b5fd', b);
-              SFX.laser();
+              SFX.char('nautika', 'spear');
               if (b.nautikaAscendShots === 0) {
                 b.nautikaAscendEndTimer = 0.35;
               }
@@ -1548,7 +1551,7 @@ function updateCharacterSkills(dt) {
           b.selfHaltTimer = Math.max(b.selfHaltTimer || 0, 0.2);
           spawnShockwave(b.x, b.y, C * 1.4, '#c084fc', 0.35, 2.8);
           spawnParticles(b.x, b.y, '#f5f3ff', 16);
-          SFX.launch();
+          SFX.char('nautika', 'ascend');
           addFloatText(b.x, b.y - b.radius - 10, `升空齐射 ×${consumed}`, '#e9d5ff');
           break;
         }
@@ -1569,7 +1572,7 @@ function updateCharacterSkills(dt) {
               angle: ang, length: 1.2 * C, width: 0.28 * C, radius: C * 0.20,
               dmg: b.maxHp * 0.07, healOwner: false, color: '#f5f3ff', bounces: 0
             });
-            SFX.slash();
+            SFX.char('nautika', 'spear');
           }
         } else if ((b.nautikaBloodSinceSpear || 0) >= 5 && b.hp > 0) {
           b.nautikaBloodSinceSpear -= 5;
@@ -1595,6 +1598,7 @@ function updateCharacterSkills(dt) {
           if (b.berylGems.length > 4) b.berylGems.shift();
           const pCol = gemColor === 'green' ? '#34d399' : (gemColor === 'blue' ? '#38bdf8' : '#c084fc');
           spawnParticles(b.x, b.y, pCol, 5);
+          SFX.char('beryl', 'gem');
         }
 
         // Every 3.2s: fire 1 gem projectile toward nearest enemy
@@ -1637,7 +1641,7 @@ function updateCharacterSkills(dt) {
             homingRate: greenCount > 0 ? ((10 + greenCount * 15) * Math.PI / 180) : 0,
             distAccum: 0
           });
-          SFX.launch();
+          SFX.char('beryl', 'gem');
         }
         break;
       }
@@ -1681,7 +1685,7 @@ function updateCharacterSkills(dt) {
             x: b.x, y: b.y, vx: Math.cos(ang) * 6.0 * C, vy: Math.sin(ang) * 6.0 * C,
             angle: ang, speed: 6.0 * C, radius: C * 0.22, color: '#2dd4bf', bounces: 0
           });
-          SFX.launch();
+          SFX.char('echosong', 'puppet');
         }
         break;
       }
@@ -1726,7 +1730,7 @@ function updateCharacterSkills(dt) {
                 color: '#93c5fd', life: 4.0
               });
               spawnParticles(e.x, e.y, '#93c5fd', 6);
-              SFX.laser();
+              SFX.char('bkornblume', 'bullet');
             } else {
               // Unmarked enemy: apply 0.2s silence + 6.0s mark
               applySilence(e, 0.2);
@@ -1734,6 +1738,7 @@ function updateCharacterSkills(dt) {
               e.bkornMarkOwnerUid = b.uid;
               addFloatText(e.x, e.y - e.radius - 8, '标记!', '#60a5fa');
               spawnParticles(e.x, e.y, '#60a5fa', 4);
+              SFX.char('bkornblume', 'scan');
             }
           }
         }
@@ -1759,7 +1764,7 @@ function updateCharacterSkills(dt) {
                 guaranteedTargetUid: null, hitUids: new Set(), trail: [{ x: b.x + Math.cos(ang) * (b.radius + 4), y: b.y + Math.sin(ang) * (b.radius + 4) }],
                 color: '#3b82f6', life: 4.0
               });
-              SFX.launch();
+              SFX.char('bkornblume', 'bullet');
               b.skillCd = 3.5;
             }
           }
@@ -1782,7 +1787,7 @@ function updateCharacterSkills(dt) {
           });
           spawnShockwave(b.x, b.y, 3.0 * C, '#fbbf24', 0.4, 2.4);
           addFloatText(b.x, b.y - b.radius - 10, '诗域展开!', '#fde68a');
-          SFX.shield();
+          SFX.char('sonetto', 'domain');
           b.sonettoDomainCd = 7.0;
           b.skillCd = 7.0;
         }
@@ -1805,7 +1810,7 @@ function updateCharacterSkills(dt) {
               angle: ang, radius: C * 0.20, dmg: 7.0, rootDur: 0.5,
               color: '#fbbf24', life: 3.2
             });
-            SFX.launch();
+            SFX.char('sonetto', 'verse');
             b.sonettoCastCd = 2.0;
           }
         }
@@ -1819,6 +1824,7 @@ function updateCharacterSkills(dt) {
           if (b.skillCd <= 0) {
             b.aknightCharging = true;
             b.aknightChargeTime = 0;
+            SFX.char('aknight', 'charge');
           }
         } else {
           b.aknightChargeTime = Math.min(8.0, b.aknightChargeTime + dt);
@@ -1845,7 +1851,7 @@ function updateCharacterSkills(dt) {
               life: 0.28, maxLife: 0.28, color: isFull ? '#fde047' : '#e2b86b'
             });
             spawnShockwave(b.x, b.y, b.radius + 1.15 * C, isFull ? '#fde047' : '#e2b86b', 0.26, isFull ? 3.5 : 2.2);
-            SFX.swordSlash(isFull);
+            SFX.char('aknight', 'cleave', { full: isFull });
             triggerShake(isFull ? 0.2 : 0.12, isFull ? 8 : 4);
             addFloatText(
               b.x, b.y - b.radius * 1.15,
@@ -1874,6 +1880,7 @@ function updateCharacterSkills(dt) {
             x: b.x, y: b.y, vx: Math.cos(ang) * 6.5 * C, vy: Math.sin(ang) * 6.5 * C,
             targetX: tx, targetY: ty, radius: C * 0.16, color: '#34d399', bounces: 0
           });
+          SFX.char('sotheby', 'toss');
         }
         break;
       }
@@ -1900,7 +1907,7 @@ function updateCharacterSkills(dt) {
             headX: b.x, headY: b.y, angle: ang,
             timer: 3.5, hitTargetUid: null, dmgTick: 0.1
           });
-          SFX.slash();
+          SFX.char('druvis', 'vine');
         }
         break;
       }
@@ -1921,6 +1928,7 @@ function updateCharacterSkills(dt) {
             angle: ang, radius: isBig ? C * 0.45 : C * 0.16,
             dmg: isBig ? 14 : 7, color: '#7dd3fc', bounces: 2
           });
+          SFX.char('char37', isBig ? 'bigPrism' : 'prism');
         }
         break;
       }
@@ -1962,6 +1970,7 @@ function updateCharacterSkills(dt) {
                 u.isoldeTickCd = 0.2;
                 applyDamage(u, 1, { sourceTeam: b.team, sourceUnit: b, color: '#f97316', isDot: true });
                 iz.radius = Math.max(C * 0.9, iz.radius - 0.01 * C);
+                SFX.char('isolde', 'scorch');
               }
             } else {
               u.inIsoldeBurn = false;
@@ -2009,7 +2018,7 @@ function updateCharacterSkills(dt) {
                 selfHealTick: 0.75, auraHealTick: 0.75,
                 charging: false, chargeWindup: 0, chargeTargetX: 0, chargeTargetY: 0, chargeHitUids: new Set()
               });
-              SFX.heal();
+              SFX.char('rhiannon', 'horn');
               spawnShockwave(rx, ry, C * 1.1, '#2dd4bf', 0.34, 2.5);
               spawnParticles(rx, ry, '#5eead4', 16);
               addFloatText(rx, ry - C * 0.5, '格林杜尔复活!', '#5eead4');
@@ -2030,6 +2039,7 @@ function updateCharacterSkills(dt) {
           g.chargeHitUids = new Set();
           g.selfHaltTimer = Math.max(g.selfHaltTimer, 0.75);
           addFloatText(g.x, g.y - g.radius - 6, '冲锋锁敌!', '#2dd4bf');
+          SFX.char('rhiannon', 'horn');
         }
         break;
       }
@@ -2119,7 +2129,7 @@ function updateCharacterSkills(dt) {
               b.jSlashHitUids = new Set();
               b.jSlashShieldGranted = false;
               b.selfHaltTimer = Math.max(b.selfHaltTimer || 0, 0.20);
-              SFX.slash ? SFX.slash() : SFX.hit();
+              SFX.char('charJ', 'counter');
             } else {
               endJCounter();
             }
@@ -2215,7 +2225,7 @@ function updateCharacterSkills(dt) {
             b.selfHaltTimer = Math.max(b.selfHaltTimer || 0, 2.0);
             const opp = getNearestEnemyUnit(b.x, b.y, b.team);
             b.jFacingAngle = opp ? Math.atan2(opp.y - b.y, opp.x - b.x) : Math.atan2(b.vy || 0, b.vx || 1);
-            SFX.shield();
+            SFX.char('charJ', 'guard');
           }
         }
         break;
@@ -2250,7 +2260,7 @@ function updateCharacterSkills(dt) {
               b.corvusHitCount = (b.corvusHitCount || 0) + 1;
               applyDamage(tgt, dmg, { sourceTeam: b.team, sourceUnit: b, color: '#ef4444' });
               spawnParticles(tgt.x, tgt.y, '#dc2626', 5);
-              SFX.laser();
+              SFX.char('corvus', 'shock');
             }
           }
         } else if (!silenced) {
@@ -2267,7 +2277,7 @@ function updateCharacterSkills(dt) {
               applyDamage(opp, 3, { sourceTeam: b.team, sourceUnit: b, color: '#ef4444' });
               spawnParticles(b.x, b.y, '#dc2626', 10);
               addFloatText(b.x, b.y - b.radius * 1.15, '⚡ 闪电链锁定!', '#38bdf8');
-              SFX.laser();
+              SFX.char('corvus', 'tether');
             }
           }
         }
@@ -2283,7 +2293,7 @@ function updateCharacterSkills(dt) {
               const opp = getTargetOrRandomPoint(b.x, b.y, b.team, true);
               b.semmelLungeAngle = Math.atan2(opp.y - b.y, opp.x - b.x);
               b.semmelLungeTimer = 2.5;
-              SFX.launch();
+              SFX.char('semmelweis', 'lunge');
             }
           } else if (b.semmelLungeTimer > 0) {
             b.semmelLungeTimer -= dt;
@@ -2319,7 +2329,7 @@ function updateCharacterSkills(dt) {
                 applyHeal(b, 10, '#f87171');
                 b.collisionImmunity = Math.max(b.collisionImmunity || 0, 0.5);
                 b.semmelLungeTimer = 0;
-                SFX.ballHit();
+                SFX.char('semmelweis', 'drain');
                 break;
               }
             }
@@ -2338,6 +2348,7 @@ function updateCharacterSkills(dt) {
                 if (b.semmelTick <= 0) {
                   b.semmelTick += 0.65;
                   inField.forEach(ec => {
+                  SFX.char('semmelweis', 'drain');
                     applyDamage(ec, 1, { sourceTeam: b.team, sourceUnit: b, color: '#dc2626', isDot: true });
                     applyHeal(b, 1, '#f87171');
                   });
@@ -2386,6 +2397,7 @@ function updateCharacterSkills(dt) {
                 x: b.x, y: b.y, vx: Math.cos(ang) * 7.5 * C, vy: Math.sin(ang) * 7.5 * C,
                 radius: C * 0.16, dmg: 6, color: useElectro ? '#38bdf8' : '#f97316', bounces: 0
               });
+              SFX.char('greyblue', useElectro ? 'orb' : 'dragon');
             }
           }
         }
@@ -2441,7 +2453,7 @@ function updateCharacterSkills(dt) {
             else if (m === dRight) { b.greyApproachX = S - pad; b.greyApproachY = clampY; b.greyLapEdge = 1; }
             else if (m === dBot)   { b.greyApproachX = clampX; b.greyApproachY = S - pad; b.greyLapEdge = 2; }
             else                   { b.greyApproachX = pad;    b.greyApproachY = clampY;  b.greyLapEdge = 3; }
-            SFX.launch();
+            SFX.char('greyblue', 'dragon');
             addFloatText(b.x, b.y - b.radius - 6, '免控奔袭!', '#fb923c');
           }
         }
@@ -2495,7 +2507,7 @@ function updateCharacterSkills(dt) {
             }
             spawnShockwave(b.x, b.y, zapRange, '#38bdf8', 0.22, 1.5);
             if (hitCount > 0) {
-              SFX.laser();
+              SFX.char('enigma', 'chain');
               b.enigmaChainStacks = (b.enigmaChainStacks || 0) + 1;
               if (b.enigmaChainStacks >= 5) {
                 b.enigmaChainStacks -= 5;
@@ -2535,7 +2547,7 @@ function updateCharacterSkills(dt) {
               applyDamage(ec, 10, { sourceTeam: b.team, sourceUnit: b, color: '#c4b5fd' });
               applyStun(ec, 0.2);
               spawnParticles(sx, sy, '#c4b5fd', 8);
-              SFX.ballHit();
+              SFX.char('mercuria', 'shatter');
               shattered = true;
               break;
             }
@@ -2552,6 +2564,7 @@ function updateCharacterSkills(dt) {
             b.skillCd = 2.5;
             b.mercuriaStars.push({ angle: b.mercuriaOrbitAngle });
             alignMercuriaPolygon();
+            SFX.char('mercuria', 'orbit');
           }
         }
         break;
@@ -2576,7 +2589,7 @@ function updateCharacterSkills(dt) {
               spawnParticles(a.x, a.y, '#f43f5e', 16);
               spawnShockwave(a.x, a.y, 1.5 * C, '#fb7185', 0.34, 2.8);
             });
-            if (myArrows.length > 0) SFX.explode();
+            if (myArrows.length > 0) SFX.char('hedone', 'detonate');
           }
         }
         if (silenced) break;
@@ -2596,7 +2609,7 @@ function updateCharacterSkills(dt) {
               x: b.x, y: b.y, vx: Math.cos(ang) * 8.0 * C, vy: Math.sin(ang) * 8.0 * C,
               angle: ang, traveled: 0, maxDist: 7.0 * C, stuck: false, trailTick: 0.06, hitUids: new Set()
             });
-            SFX.slash();
+            SFX.char('hedone', 'arrow');
           }
         }
         break;
@@ -2626,7 +2639,7 @@ function updateCharacterSkills(dt) {
             b.x = Math.max(b.radius, Math.min(S - b.radius, b.x + Math.cos(ang) * 0.5 * C));
             b.y = Math.max(b.radius, Math.min(S - b.radius, b.y + Math.sin(ang) * 0.5 * C));
             resolveSkillWallCollisions(b, 'vx', 'vy');
-            SFX.explode();
+            SFX.char('spathodea', 'fissure');
             // Check chain
             const oppAfter = getNearestEnemyChar(b.x, b.y, b.team);
             if (b.spathStacks > 0 && oppAfter && dist(b.x, b.y, oppAfter.x, oppAfter.y) <= 1.5 * C + oppAfter.radius) {
@@ -2641,6 +2654,7 @@ function updateCharacterSkills(dt) {
             b.spathStacks -= 1;
             b.spathWindup = 0.4;
             b.selfHaltTimer = Math.max(b.selfHaltTimer, 0.4);
+            SFX.char('spathodea', 'ignite');
           }
         }
         break;
@@ -2693,7 +2707,7 @@ function updateCharacterSkills(dt) {
             b.hissabethSpawnTick = 0.05;
             b.hissabethDmgTaken = 0;
             b.shield += 9;
-            SFX.shield();
+            SFX.char('hissabeth', 'hiss');
           }
         }
         break;
@@ -2708,7 +2722,7 @@ function updateCharacterSkills(dt) {
               const opp = getTargetOrRandomPoint(b.x, b.y, b.team, true);
               b.peshtaDashAngle = Math.atan2(opp.y - b.y, opp.x - b.x);
               b.peshtaDashTimer = 1.28;
-              SFX.launch();
+              SFX.char('peshta', 'lunge');
             }
           } else if (b.peshtaDashTimer > 0) {
             b.peshtaDashTimer -= dt;
@@ -2739,7 +2753,7 @@ function updateCharacterSkills(dt) {
                   applyDamage(u, 11, { sourceTeam: b.team, sourceUnit: b, isCollision: true, color: '#be123c' });
                   applyKnockback(u, b.peshtaDashAngle, 1.5, b.team);
                   applyHeal(b, b.peshtaRecord / 3, '#fb7185');
-                  SFX.slash();
+                  SFX.char('peshta', 'siphon');
                   ended = true;
                   break;
                 }
@@ -2795,7 +2809,7 @@ function updateCharacterSkills(dt) {
             });
             spawnParticles(sx, sy, '#9f1239', 8);
             addFloatText(b.x, b.y - b.radius - 6, '影子蝙蝠!', '#fb7185');
-            SFX.launch();
+            SFX.char('rubuska', 'bats');
           }
         }
         if (b.rubuskaShadow) {
@@ -2837,7 +2851,7 @@ function updateCharacterSkills(dt) {
             applyHeal(b, sh.dmgDealt * ratio, '#4ade80');
             spawnParticles(b.x, b.y, '#9f1239', 18);
             spawnShockwave(b.x, b.y, 2.25 * C, '#fb7185', 0.36, 3.2);
-            SFX.explode();
+            SFX.char('rubuska', 'revive');
           }
         }
         break;
@@ -2852,6 +2866,7 @@ function updateCharacterSkills(dt) {
             b.charonWraiths += 1;
             spawnCharonWraith(b);
             addFloatText(b.x, b.y - b.radius - 6, `亡魂 ${b.charonWraiths}`, '#cbd5e1');
+            SFX.char('charon', 'soul');
           }
         }
         if (b.charonLaserActive) break;
@@ -2875,7 +2890,7 @@ function updateCharacterSkills(dt) {
               sweepTimer: 1.5 + 0.3 * wCount,
               extending: true, hitTimers: {}
             });
-            SFX.laser();
+            SFX.char('charon', 'beam');
           }
         } else {
           b.skillCd -= dt;
@@ -2911,7 +2926,7 @@ function updateCharacterSkills(dt) {
             angle: wallAng, life: 4.0, phaseTimer: 0
           });
           fireLorenzOrb(b);
-          SFX.shield();
+          SFX.char('lorenz', 'wall');
         }
         break;
       }
@@ -2932,6 +2947,7 @@ function updateCharacterSkills(dt) {
             x: b.x, y: b.y, vx: Math.cos(ang) * 7.5 * C, vy: Math.sin(ang) * 7.5 * C,
             targetX: tx, targetY: ty, anchored: false
           });
+          SFX.char('voyager', 'star');
         }
         break;
       }
@@ -2962,7 +2978,7 @@ function updateCharacterSkills(dt) {
               pierce: true, ignoreWalls: true, ignoreBlock: true,
               hitUids: new Set(), color: '#a855f7', bounces: 0
             });
-            SFX.laser();
+            SFX.char('marianna', 'snipe');
             addFloatText(b.x, b.y - b.radius - 8, `急射(${shotDmg})!`, '#d8b4fe');
           } else {
             b.mariannaChargeTime = (b.mariannaChargeTime || 0) + dt;
@@ -2988,7 +3004,7 @@ function updateCharacterSkills(dt) {
               }
               if (!state.mariannaBeams) state.mariannaBeams = [];
               state.mariannaBeams.push({ x1: b.x, y1: b.y, x2: ex, y2: ey, life: 0.42, maxLife: 0.42 });
-              SFX.laser();
+              SFX.char('marianna', 'snipe');
               triggerShake(0.10, 4);
               addFloatText(b.x, b.y - b.radius - 8, '满蓄瞬狙!', '#e9d5ff');
             }
@@ -3008,7 +3024,7 @@ function updateCharacterSkills(dt) {
           b.mariannaChargeTime = 0;
           b.mariannaInterrupted = false;
           b.selfHaltTimer = Math.max(b.selfHaltTimer || 0, 1.5);
-          SFX.shield();
+          SFX.char('marianna', 'charge');
           addFloatText(b.x, b.y - b.radius - 8, '闪现蓄力!', '#c084fc');
         }
         break;
@@ -3029,7 +3045,7 @@ function updateCharacterSkills(dt) {
                 if (!b._drakeInside) b._drakeInside = {};
                 b._drakeInside[myArena.uid] = true;
                 b.inOwnDrakeArena = true;
-                SFX.shield();
+                SFX.char('drake', 'arena');
               }
             }
           } else if (b.inOwnDrakeArena) {
@@ -3041,7 +3057,7 @@ function updateCharacterSkills(dt) {
                 b.drakeSwordHitCds[u.uid] = 1.0;
                 applyDamage(u, 7, { sourceTeam: b.team, sourceUnit: b, isCollision: true, color: '#f97316' });
                 applyKnockback(u, Math.atan2(u.y - b.y, u.x - b.x), 1.5, b.team);
-                SFX.slash();
+                SFX.char('drake', 'spin');
               }
             }
           }
@@ -3060,7 +3076,7 @@ function updateCharacterSkills(dt) {
             if (!u._drakeInside) u._drakeInside = {};
             u._drakeInside[da.uid] = dist(u.x, u.y, cx, cy) <= da.radius;
           });
-          SFX.explode();
+          SFX.char('drake', 'arena');
         }
         break;
       }
@@ -3079,6 +3095,7 @@ function updateCharacterSkills(dt) {
             uid: uid(), ownerUid: b.uid, team: b.team,
             x: b.x, y: b.y, triggered: false, fuse: 0.25
           });
+          SFX.char('marcus', 'page');
         }
         b.marcusLanternTick -= dt;
         if (b.marcusLanternTick <= 0) {
@@ -3093,7 +3110,7 @@ function updateCharacterSkills(dt) {
               g.triggered = true;
             }
           });
-          SFX.shield();
+          SFX.char('marcus', 'lantern');
         }
         break;
       }
@@ -3132,7 +3149,7 @@ function updateCharacterSkills(dt) {
             b.offField = true;
             b.chengRemaining = 5;
             b.chengStepTimer = 0.01;
-            SFX.slash();
+            SFX.char('chengheguang', 'vanish');
           }
         }
         break;
@@ -3216,12 +3233,12 @@ function updateCharacterSkills(dt) {
             b.aislingStaffAngle = ang; b.aislingStaffHitSet = new Set();
             b.selfHaltTimer = Math.max(b.selfHaltTimer, 0.17);
             fireAislingBolt(b, ang);
-            SFX.slash();
+            SFX.char('aisling', 'staff');
           } else if (mode === 1) {
             b.aislingStaffActive = true; b.aislingStaffPhase = 1; b.aislingStaffTimer = 0.25;
             b.aislingStaffAngle = ang; b.aislingStaffHitSet = new Set(); b.aislingBoltsFired = new Set();
             b.selfHaltTimer = Math.max(b.selfHaltTimer, 0.25);
-            SFX.slash();
+            SFX.char('aisling', 'staff');
           } else {
             b.aislingRuneWindup = 0.8;
             b.selfHaltTimer = Math.max(b.selfHaltTimer, 0.8);
@@ -3260,7 +3277,7 @@ function updateCharacterSkills(dt) {
           if (b.cooperShieldCd <= 0) {
             b.cooperShieldHp = 30;
             b.cooperRepairTick = 0.8;
-            SFX.shield();
+            SFX.char('cooper', 'shield');
             addFloatText(b.x, b.y - b.radius - 6, '护盾重铸!', '#e11d48');
           }
         }
@@ -3286,6 +3303,7 @@ function updateCharacterSkills(dt) {
             state.clayPickups.splice(i, 1);
             b.bozetiClay += 1;
             addFloatText(b.x, b.y - b.radius - 6, `黏土 ${b.bozetiClay}`, '#d97706');
+            SFX.char('bozeti', 'pickup');
           }
         }
         if (silenced) break;
@@ -3313,7 +3331,7 @@ function updateCharacterSkills(dt) {
             sothebyPoisonLinger: 0, sothebyPoisonTick: 0.3, sothebyHealLinger: 0, sothebyHealTick: 0.75,
             isoldeTickCd: 0, glyndwrBuffTimer: 0
           });
-          SFX.shield();
+          SFX.char('bozeti', 'golem');
           addFloatText(b.x, b.y - b.radius - 6, `泥像成形 (${clay}黏土)`, '#f59e0b');
         }
         break;
@@ -3337,7 +3355,7 @@ function updateCharacterSkills(dt) {
             fadeTimer: 1.0,
             bolts: []
           });
-          SFX.shield();
+          SFX.char('charlie', 'cloud');
           spawnParticles(b.x, b.y, '#818cf8', 12);
           addFloatText(b.x, b.y - b.radius - 6, '雷云降临!', '#a5b4fc');
         }
@@ -3389,7 +3407,7 @@ function updateCharacterSkills(dt) {
             spawnShockwave(ox, oy, b.radius + 14, '#14b8a6', 0.25, 2.2);
             spawnShockwave(nx, ny, b.radius + 18, '#fde047', 0.28, 2.6);
             spawnParticles(nx, ny, '#2dd4bf', 14);
-            SFX.slash();
+            SFX.char('liangyue', 'blink');
             addFloatText(nx, ny - b.radius - 6, '瞬影斩!', '#5eead4');
             // Enter Phase 2: 0.3s sword-wave charge
             b.liangyuePhase = 2;
@@ -3425,7 +3443,7 @@ function updateCharacterSkills(dt) {
               dur: 0.22,
               hitUids: new Set()
             };
-            SFX.swordSlash(true);
+            SFX.char('liangyue', 'wave');
             spawnParticles(b.x + Math.cos(ang) * b.radius, b.y + Math.sin(ang) * b.radius, '#fde047', 12);
             addFloatText(b.x, b.y - b.radius - 6, '破空剑气!', '#fef08a');
             b.liangyuePhase = 0;
@@ -3439,7 +3457,7 @@ function updateCharacterSkills(dt) {
             b.liangyuePhase = 1;
             b.liangyueTimer = 0.5;
             b.selfHaltTimer = 0.55;
-            SFX.shield();
+            SFX.char('liangyue', 'blink');
             spawnParticles(b.x, b.y, '#2dd4bf', 10);
             addFloatText(b.x, b.y - b.radius - 6, '蓄势瞬影', '#5eead4');
           }
@@ -3470,7 +3488,7 @@ function updateCharacterSkills(dt) {
               sothebyPoisonLinger: 0, sothebyHealLinger: 0, glyndwrBuffTimer: 0, hitFlashTimer: 0,
               paperSlashCd: 0, paperSlashFx: null, paperDecayTick: 0.8
             });
-            SFX.launch();
+            SFX.char('lusijian', 'giant');
             spawnShockwave(sx, sy, rGiant + 18, '#dc2626', 0.3, 2.5);
             spawnParticles(sx, sy, '#fca5a5', 16);
             addFloatText(sx, sy - rGiant - 6, '化五军·纸人现!', '#fca5a5');
@@ -3494,7 +3512,7 @@ function updateCharacterSkills(dt) {
               radius: 0.24 * C, dmg: 9.0, isSpell: true, color: '#ef4444', bounces: 0,
               fishStage: 1, fishPauseTimer: 0
             });
-            SFX.slash();
+            SFX.char('lusijian', 'snip');
             spawnParticles(b.x, b.y, '#ef4444', 8);
             addFloatText(b.x, b.y - b.radius - 6, '鱼龙变!', '#fca5a5');
             b.skillCd = 3.2;
@@ -3509,7 +3527,7 @@ function updateCharacterSkills(dt) {
                 sx: b.x, sy: b.y, tx, ty, timer: 0.7, dur: 0.7
               });
             }
-            SFX.shield();
+            SFX.char('lusijian', 'snip');
             spawnParticles(b.x, b.y, '#fbbf24', 10);
             addFloatText(b.x, b.y - b.radius - 6, '观气运!', '#fde68a');
             b.skillCd = 3.2;
@@ -3517,7 +3535,7 @@ function updateCharacterSkills(dt) {
             // 化五军: halt 1.0s channel -> summon giant paper warrior
             b.lusiChannelTimer = 1.0;
             b.selfHaltTimer = 1.05;
-            SFX.shield();
+            SFX.char('lusijian', 'snip');
             spawnParticles(b.x, b.y, '#dc2626', 10);
             addFloatText(b.x, b.y - b.radius - 6, '化五军蓄力', '#fca5a5');
           }
@@ -3588,7 +3606,7 @@ function updateCharacterSkills(dt) {
               poly, nodes, cx, cy, life: 0.7, maxLife: 0.7
             });
             spawnParticles(cx, cy, '#fde047', 18);
-            SFX.explode();
+            SFX.char('evelyn', 'truth');
             triggerShake(0.14, 5);
             addFloatText(cx, cy - 10, '真相循踪而至!', '#fef08a');
             b.evelynCombo = 0;
@@ -3642,13 +3660,13 @@ function updateCharacterSkills(dt) {
               radius: 0.22 * C, dmg, isSpell: true, color: '#a3e635', bounces: 0,
               comboStep: b.evelynCombo
             });
-            SFX.launch();
+            SFX.char('evelyn', 'candy');
             spawnParticles(c.x, c.y, '#a3e635', 10);
             addFloatText(c.x, c.y - 10, `怪味构想 ×${b.evelynCombo}`, '#bef264');
             if (b.evelynCombo >= 5 && b.evelynUltTimer <= 0) {
               b.evelynUltTimer = 0.2;
               b.selfHaltTimer = 0.25;
-              SFX.shield();
+              SFX.char('evelyn', 'truth');
               addFloatText(b.x, b.y - b.radius - 8, '证据链完成!', '#fde047');
               break;
             }
@@ -3694,7 +3712,7 @@ function updateCharacterSkills(dt) {
             uid: uid(), ownerUid: owner.uid, team: owner.team,
             sx: owner.x, sy: owner.y, tx, ty, timer: flyDur, dur: flyDur
           });
-          SFX.launch();
+          SFX.char('jiuniangzi', 'jar');
           spawnParticles(owner.x, owner.y, '#d97706', 6);
         }
 
@@ -3710,7 +3728,7 @@ function updateCharacterSkills(dt) {
               drinkGain(b, 1, false);
               b.jiuDrinkInterval = (b.jiuDrinkInterval || 0.7) + 0.15;
               b.jiuDrinkTick += b.jiuDrinkInterval;
-              SFX.heal();
+              SFX.char('jiuniangzi', 'drink');
               spawnParticles(b.x, b.y, '#fbbf24', 6);
             }
           }
@@ -3726,7 +3744,7 @@ function updateCharacterSkills(dt) {
             b.jiuDrinkTick = 0.7;
             b.selfHaltTimer = 0.2;
             drinkGain(b, 2, true);
-            SFX.shield();
+            SFX.char('jiuniangzi', 'drink');
             spawnParticles(b.x, b.y, '#fbbf24', 10);
             break;
           }
@@ -3769,11 +3787,11 @@ function updateCharacterSkills(dt) {
             if ((b.dikkeCount || 0) >= 2) {
               b.dikkePhase = 'thrust';
               b.dikkeTimer = 0.40;
-              SFX.launch();
+              SFX.char('dikke', 'flameThrust');
             } else {
               b.dikkePhase = 'slash';
               b.dikkeTimer = 0.20;
-              SFX.slash();
+              SFX.char('dikke', 'flameSlash');
             }
           }
         } else if (b.dikkePhase === 'slash') {
@@ -3839,7 +3857,7 @@ function updateCharacterSkills(dt) {
                 const thrustDmg = 6 + u.hp * 0.12;
                 b.dikkeTotalDealt += applyDamage(u, thrustDmg, { sourceTeam: b.team, sourceUnit: b, color: '#ef4444' });
                 spawnParticles(u.x, u.y, '#f97316', 12);
-                SFX.ballHit();
+                SFX.char('dikke', 'flameThrust');
               }
             }
           }
@@ -3911,7 +3929,7 @@ function updateCharacterSkills(dt) {
             x: sx,
             y: sy
           });
-          SFX.click();
+          SFX.char('recoleta', 'quill');
         };
 
         if (b.recoletaMazePhase === 'channel') {
@@ -3926,7 +3944,7 @@ function updateCharacterSkills(dt) {
                 b.recoletaFireTick = 0;
                 b.selfHaltTimer = 0;
                 addFloatText(b.x, b.y - b.radius - 8, '满矛齐射!', '#fef08a');
-                SFX.laser();
+                SFX.char('recoleta', 'charge');
               }
             }
           }
@@ -3959,7 +3977,7 @@ function updateCharacterSkills(dt) {
                 color: '#fef08a',
                 bounces: 0
               });
-              SFX.laser();
+              SFX.char('recoleta', 'quill');
               b.recoletaFireTick += 0.08;
             }
             if (b.recoletaSpears.length === 0) {
@@ -4022,7 +4040,7 @@ function updateCharacterSkills(dt) {
                 slashTimer: 0
               });
               spawnShockwave(sx, sy, C * 0.9, '#a3e635', 0.26, 2.2);
-              SFX.launch();
+              SFX.char('recoleta', 'charge');
             }
           }
         }
@@ -4053,7 +4071,7 @@ function updateCharacterSkills(dt) {
             color: '#c084fc', bounces: 1, lastHitUid: b.uid
           });
           spawnParticles(b.x, b.y, '#c084fc', 8);
-          SFX.launch();
+          SFX.char('medpocket', 'syringe');
         }
         break;
       }
@@ -4133,7 +4151,7 @@ function updateCharacterSkills(dt) {
             h.aimAngle = turnToward(h.aimAngle, tgtAng, turnRate);
           }
           if (inRangeTarget && !silenced) {
-            h.active = true;
+            if (!h.active) SFX.char('moldir', 'rotor'); h.active = true;
             if (h.fireCd <= 0) {
               h.fireCd = 0.15;
               const spread = (Math.random() * 2 - 1) * (30 * Math.PI / 180);
@@ -4157,7 +4175,7 @@ function updateCharacterSkills(dt) {
                 maxDist: 2.5 * C,
                 traveled: 0
               });
-              SFX.click();
+              SFX.char('moldir', 'minigun');
             }
           } else {
             h.active = false;
@@ -4182,7 +4200,7 @@ function updateCharacterSkills(dt) {
           spawnParticles(b.x, b.y, '#e9d5ff', 14);
           spawnShockwave(b.x, b.y, b.radius * 2.2, '#a855f7', 0.28, 2.2);
           addFloatText(b.x, b.y - b.radius - 8, '化身巨蛾!', '#e9d5ff');
-          SFX.launch();
+          SFX.char('nameless', 'moth');
         }
         if (b.namelessForm) {
           const nf = b.namelessForm;
@@ -4222,7 +4240,7 @@ function updateCharacterSkills(dt) {
                 cracks
               });
               triggerShake(0.22);
-              SFX.explode();
+              SFX.char('nameless', 'rift');
               const spd = b.baseSpeedCells * C;
               const ang = nf.angle || 0;
               b.vx = Math.cos(ang) * spd;
@@ -4303,7 +4321,7 @@ function updateCharacterSkills(dt) {
               spawnParticles(mx, my, '#c4b5fd', 6);
             }
             addFloatText(b.x, b.y - b.radius - 6, '飞蛾召唤!', '#c4b5fd');
-            SFX.launch();
+            SFX.char('nameless', 'moth');
           }
         }
         break;
@@ -4345,7 +4363,7 @@ function updateCharacterSkills(dt) {
                 dmg: 7
               });
             }
-            SFX.launch();
+            SFX.char('igor', 'rocket');
             b.igorBarrageTick += 0.2;
           }
           if (!b.igorBarrageQueue || b.igorBarrageQueue.length === 0) {
@@ -4379,7 +4397,7 @@ function updateCharacterSkills(dt) {
           }
           spawnShockwave(b.x, b.y, C * 1.5, '#f97316', 0.30, 2.2);
           addFloatText(b.x, b.y - b.radius - 10, '火力覆盖 ×30', '#fb923c');
-          SFX.shield();
+          SFX.char('igor', 'saber');
         }
         break;
       }
@@ -4412,7 +4430,7 @@ function updateCharacterSkills(dt) {
           });
           spawnParticles(px, py, '#5eead4', 12);
           spawnShockwave(px, py, 1.75 * C, '#2dd4bf', 0.30, 2.2);
-          SFX.heal();
+          SFX.char('narcissus', 'ripple');
         };
 
         if (b.narcissusDiving) {
@@ -4430,6 +4448,7 @@ function updateCharacterSkills(dt) {
             b.skillCd = 6.0;
             spawnPoolAndRipple(b.x, b.y);
             addFloatText(b.x, b.y - b.radius - 8, '水域现身', '#5eead4');
+            SFX.char('narcissus', 'dive');
           }
           break;
         }
@@ -4453,6 +4472,7 @@ function updateCharacterSkills(dt) {
             b.narcissusEmergeX = m + Math.random() * (S - m * 2);
             b.narcissusEmergeY = m + Math.random() * (S - m * 2);
             addFloatText(b.x, b.y - b.radius - 8, '水域潜行', '#2dd4bf');
+            SFX.char('narcissus', 'dive');
           }
           break;
         }
@@ -4517,7 +4537,7 @@ function updateCharacterSkills(dt) {
             b.silverRecoilRem = 1.5 * C;
             spawnParticles(sx, sy, '#10b981', 8);
             spawnShockwave(sx, sy, C * 0.65, '#34d399', 0.22, 2.0);
-            SFX.launch();
+            SFX.char('silver_eagle', 'launch');
             addFloatText(b.x, b.y - b.radius - 8, '奇点发射', '#34d399');
           }
         }
@@ -4562,7 +4582,7 @@ function updateCharacterSkills(dt) {
             }
             spawnShockwave(b.x, b.y, C * 1.4, '#fde047', 0.32, 2.6);
             spawnParticles(b.x, b.y, '#fbbf24', 14);
-            SFX.laser();
+            SFX.char('marsha', 'bell');
           }
         } else if (!silenced) {
           b.skillCd -= dt;
@@ -4571,7 +4591,7 @@ function updateCharacterSkills(dt) {
             b.marshaChargeTimer = 1.5;
             b.selfHaltTimer = Math.max(b.selfHaltTimer || 0, 1.5);
             spawnShockwave(b.x, b.y, C * 1.15, '#fcd34d', 0.35, 2.0);
-            SFX.shield();
+            SFX.char('marsha', 'bell');
           }
         }
         break;
@@ -4612,7 +4632,7 @@ function updateCharacterSkills(dt) {
                 b.twinSpinHitCds[u.uid] = 0.15;
                 applyDamage(u, 9, { sourceTeam: b.team, sourceUnit: b, color: '#f59e0b' });
                 applyKnockback(u, uAng, 2.0, b.team);
-                SFX.slash();
+                SFX.char('twins', 'solo');
                 spawnParticles(u.x, u.y, '#fbbf24', 8);
               }
             }
@@ -4668,7 +4688,7 @@ function updateCharacterSkills(dt) {
             vfxTick: 0,
             beamFlash: 0
           });
-          SFX.launch();
+          SFX.char('twins', 'duo');
           spawnParticles(midX, midY, '#f59e0b', 16);
           addFloatText(midX, midY - 12, '双生合舞!', '#fde047');
         } else {
@@ -4766,13 +4786,13 @@ function updateCharacterSkills(dt) {
             fadeTimer: 0.24
           });
         }
-        SFX.laser();
+        SFX.char('twins', 'solo');
       } else {
         // Right Twin: halt & spin 2 revolutions at 540deg/s (4/3 s), 9 dmg/0.15s in 2 cells + 2-cell knockback, moving 2 cells/s toward nearest enemy
         caster.twinSpinTimer = 720 / 540;
         caster.twinSpinAngle = aimAng - 0.01;
         caster.twinSpinHitCds = {};
-        SFX.slash();
+        SFX.char('twins', 'solo');
       }
     }
   }
@@ -4851,7 +4871,7 @@ function updateSummons(dt) {
           }
           spawnParticles(s.x, s.y, '#c4b5fd', 12);
           spawnShockwave(s.x, s.y, blastR, '#8b5cf6', 0.26, 2.2);
-          SFX.explode();
+          SFX.char('nameless', 'rift');
           s.mothDetonated = true;
           s.mothFusing = false;
           s.hp = 0;
@@ -4958,7 +4978,7 @@ function updateSummons(dt) {
               s.speedCells = 4.0;
               spawnParticles(tgt.x, tgt.y, '#e11d48', 10);
               addFloatText(s.x, s.y - s.radius - 6, `吸取 +${Math.round(drained)}`, '#fb7185');
-              SFX.ballHit();
+              SFX.char('rubuska', 'bats');
             }
           }
         } else {
@@ -5028,7 +5048,7 @@ function updateSummons(dt) {
           applyKnockback(nearest, ang, 1.5, s.team);
           spawnParticles(nearest.x, nearest.y, '#fca5a5', 14);
           spawnShockwave(nearest.x, nearest.y, nearest.radius + 16, '#dc2626', 0.25, 2.5);
-          SFX.swordSlash(true);
+          SFX.char('lusijian', 'giant');
           s.paperSlashFx = { ang, life: 0.28, maxLife: 0.28 };
           s.selfHaltTimer = 1.8;
           s.paperSlashCd = 1.8;
@@ -5076,7 +5096,7 @@ function updateSummons(dt) {
             }
             spawnParticles(s.x, s.y, '#2dd4bf', 16);
             spawnShockwave(s.x, s.y, 1.5 * C, '#2dd4bf', 0.34, 2.6);
-            SFX.explode();
+            SFX.char('rhiannon', 'charge');
           } else {
             s.x += Math.cos(ang) * step; s.y += Math.sin(ang) * step;
             const owner = state.balls.find(b => b.uid === s.ownerUid);
@@ -5174,7 +5194,7 @@ function burstSothebyPotion(p) {
   });
   spawnParticles(p.x, p.y, '#34d399', 16);
   spawnShockwave(p.x, p.y, rad * 1.05, '#34d399', 0.32, 2.4);
-  SFX.explode();
+  SFX.char('sotheby', 'shatter');
 }
 
 function checkProjectileBlocked(p) {
@@ -5190,7 +5210,7 @@ function checkProjectileBlocked(p) {
       const sy = b.y + Math.sin(b.mercuriaStars[i].angle) * orbR;
       if (dist(p.x, p.y, sx, sy) <= p.radius + C * 0.22) {
         spawnParticles(sx, sy, '#c4b5fd', 6);
-        SFX.shield();
+        SFX.char('mercuria', 'shatter');
         return true;
       }
     }
@@ -5202,7 +5222,7 @@ function checkProjectileBlocked(p) {
       const owner = state.balls.find(b => b.uid === cl.ownerUid);
       if (owner && owner.hp > 0) applyDamage(owner, 1, { isSelfDrain: true, isDot: true });
       cl.hitFlashTimer = 0.12;
-      SFX.shield();
+      SFX.char('kakania', 'mirror');
       return true;
     }
   }
@@ -5214,7 +5234,7 @@ function checkProjectileBlocked(p) {
     if (dist(p.x, p.y, sn.x, sn.y) <= hitR + p.radius) {
       if (sn.dormant) state.snakes.splice(i, 1);
       else { sn.dormant = true; sn.dormantTimer = 2.5; }
-      SFX.shield();
+      SFX.char('hissabeth', 'coil');
       return true;
     }
   }
@@ -5224,7 +5244,7 @@ function checkProjectileBlocked(p) {
     const ep = getCooperShieldEndpoints(cb);
     if (distPointToSegment(p.x, p.y, ep.x1, ep.y1, ep.x2, ep.y2) <= 0.3 * C + p.radius) {
       damageCooperShield(cb, p.dmg || 6);
-      SFX.shield();
+      SFX.char('cooper', 'block');
       return true;
     }
   }
@@ -5250,7 +5270,7 @@ function triggerEnigmaChainLightning(eb) {
   eb.enigmaBarrierHp = Math.min(30.0, (eb.enigmaBarrierHp || 0) + 5.0);
   spawnShockwave(eb.x, eb.y, range, '#38bdf8', 0.28, 2.0);
   addFloatText(eb.x, eb.y - eb.radius - 10, hitCount > 0 ? '⚡循环链 +5盾' : '循环链 +5盾', '#7dd3fc');
-  SFX.laser();
+  SFX.char('enigma', 'chain');
 }
 
 function damageEnigmaBarrier(eb, rawAmt, fxX, fxY) {
@@ -5258,7 +5278,7 @@ function damageEnigmaBarrier(eb, rawAmt, fxX, fxY) {
   const absorbed = Math.min(eb.enigmaBarrierHp, rawAmt);
   eb.enigmaBarrierHp = Math.max(0, eb.enigmaBarrierHp - absorbed);
   spawnParticles(fxX !== undefined ? fxX : eb.x, fxY !== undefined ? fxY : eb.y, '#38bdf8', 5);
-  SFX.shield();
+  SFX.char('enigma', 'barrier');
   if (absorbed > 0) {
     eb.enigmaDmgAccum = (eb.enigmaDmgAccum || 0) + absorbed;
     while (eb.enigmaDmgAccum >= 5) {
@@ -5366,7 +5386,7 @@ function updateProjectiles(dt) {
             x1: p.x, y1: p.y, x2: ex, y2: ey, life: 0.32, maxLife: 0.32,
             color: p.style === 'sonetto_commandment' ? '#fbbf24' : (p.color || '#fde68a')
           });
-          SFX.laser();
+          SFX.char('sonetto', 'verse');
           state.projectiles.splice(i, 1);
           continue;
         }
@@ -5397,7 +5417,7 @@ function updateProjectiles(dt) {
         p.vx = Math.cos(ang) * 8.0 * C;
         p.vy = Math.sin(ang) * 8.0 * C;
         p.fishStage = 3;
-        SFX.launch();
+        SFX.char('lusijian', 'snip');
         spawnParticles(p.x, p.y, '#fde047', 10);
       }
       continue;
@@ -5547,7 +5567,7 @@ function updateProjectiles(dt) {
         spawnParticles(hitTarget.x, hitTarget.y, '#5eead4', 10);
         spawnShockwave(hitTarget.x, hitTarget.y, 1.8 * C, '#2dd4bf', 0.35, 2.2);
         addFloatText(hitTarget.x, hitTarget.y - hitTarget.radius - 8, '雨区降临!', '#5eead4');
-        SFX.shield();
+        SFX.char('echosong', 'puppet');
         state.projectiles.splice(i, 1);
         continue;
       }
@@ -5609,6 +5629,7 @@ function updateProjectiles(dt) {
           p.vx = Math.cos(rAng) * 6.0 * C;
           p.vy = Math.sin(rAng) * 6.0 * C;
           spawnParticles(p.x, p.y, '#fde047', 4);
+          SFX.char('marsha', 'rebound');
         }
       }
 
@@ -5715,6 +5736,7 @@ function updateProjectiles(dt) {
               radius: p.radius * 0.85, dmg: 6, color: '#ddd6fe', bounces: 0, splitWalls: new Set([w.uid]), isClone: true
             });
           });
+          SFX.char('lorenz', 'split');
         }
       }
     }
@@ -5807,13 +5829,13 @@ function updateProjectiles(dt) {
           hitTarget.medpocketRegenTimer = Math.max(hitTarget.medpocketRegenTimer || 0, 5.0);
           spawnParticles(hitTarget.x, hitTarget.y, '#4ade80', 10);
           addFloatText(hitTarget.x, hitTarget.y - hitTarget.radius - 6, '多效治疗 +5', '#4ade80');
-          SFX.heal();
+          SFX.char('medpocket', 'bounce');
         } else {
           applyDamage(hitTarget, 5, { sourceTeam: p.team, sourceUnit: owner, isSpell: true, color: '#c084fc' });
           applyPoison(hitTarget, 5.0, 0.5, p.team, owner);
           spawnParticles(hitTarget.x, hitTarget.y, '#a855f7', 10);
           addFloatText(hitTarget.x, hitTarget.y - hitTarget.radius - 6, '多效中毒 -5', '#c084fc');
-          SFX.ballHit();
+          SFX.char('medpocket', 'bounce');
         }
         if (p.bounces > 0) {
           ricochetMedpocketSyringe(p, hitTarget.uid);
@@ -5874,7 +5896,7 @@ function updateSkillObjects(dt) {
             hitAny = true;
           }
         }
-        SFX.explode();
+        SFX.char(z.type === 'beryl_rune' ? 'beryl' : 'aisling', z.type === 'beryl_rune' ? 'rune' : 'blast');
         spawnParticles(z.x, z.y, z.color, 18);
         spawnShockwave(z.x, z.y, z.radius * 1.12, z.color, 0.34, 3.0);
         state.zones.splice(i, 1);
@@ -5917,6 +5939,7 @@ function updateSkillObjects(dt) {
         }
         spawnParticles(z.x, z.y, '#5eead4', 4);
         spawnShockwave(z.x, z.y, z.radius * 1.4, '#2dd4bf', 0.22, 1.5);
+        SFX.char('echosong', 'droplet');
         state.zones.splice(i, 1);
       }
     }
@@ -5960,6 +5983,7 @@ function updateSkillObjects(dt) {
         if (dist(v.headX, v.headY, ec.x, ec.y) <= ec.radius + 8) {
           v.hitTargetUid = ec.uid;
           applyStun(ec, v.timer);
+          SFX.char('druvis', 'ensnare');
           break;
         }
       }
@@ -6045,6 +6069,7 @@ function updateSkillObjects(dt) {
         x: t.x, y: t.y, vx: Math.cos(ang) * 5.0 * C, vy: Math.sin(ang) * 5.0 * C,
         angle: ang, length: 0.6 * C, width: 0.3 * C, radius: C * 0.16, dmg: 9, color: '#eab308', bounces: 0
       });
+      SFX.char('ulrich', 'zap');
     }
   }
 
@@ -6064,7 +6089,7 @@ function updateSkillObjects(dt) {
           a.dreadBuffStacks = Math.min(3, (a.dreadBuffStacks || 0) + 1);
           a.dreadBuffTimer = 7.0;
           spawnParticles(pk.x, pk.y, '#c084fc', 10);
-          SFX.shield();
+          SFX.char('marianna', 'charge');
           addFloatText(a.x, a.y - a.radius - 8, `惊惧+${a.dreadBuffStacks * 10}%伤`, '#d8b4fe');
           // Immediately refresh at a new random spot away from picker
           const margin = C * 0.55;
@@ -6116,7 +6141,7 @@ function updateSkillObjects(dt) {
       }
     } else if (d.state === 'delay') {
       d.timer -= dt;
-      if (d.timer <= 0) { d.state = 'wave'; d.timer = 1.0; d.waveTick = 0.01; SFX.shield(); }
+      if (d.timer <= 0) { d.state = 'wave'; d.timer = 1.0; d.waveTick = 0.01; SFX.char('enigma', 'barrier'); }
     } else if (d.state === 'wave') {
       d.timer -= dt;
       const elapsed = 1.0 - Math.max(0, d.timer);
@@ -6335,7 +6360,7 @@ function updateSkillObjects(dt) {
         }
       }
       state.voyagerLines.push(line);
-      SFX.laser();
+      SFX.char('voyager', 'constellation');
     }
   }
   for (let i = state.voyagerLines.length - 1; i >= 0; i--) {
@@ -6399,7 +6424,7 @@ function updateSkillObjects(dt) {
         }
         spawnParticles(g.x, g.y, '#facc15', 14);
         spawnShockwave(g.x, g.y, 0.85 * C, '#facc15', 0.28, 2.4);
-        SFX.explode();
+        SFX.char('marcus', 'lantern');
         state.marcusGlyphs.splice(i, 1);
       }
     }
@@ -6422,7 +6447,7 @@ function updateSkillObjects(dt) {
             applyDamage(u, 9, { sourceTeam: cs.team, sourceUnit: owner, color: '#2dd4bf' });
           }
         }
-        SFX.slash();
+        SFX.char('chengheguang', 'slash');
       }
     } else {
       cs.life -= dt;
@@ -6474,7 +6499,7 @@ function updateSkillObjects(dt) {
         }
       }
       if (hitAny) {
-        SFX.laser();
+        SFX.char('charlie', 'bolt');
         triggerShake(0.08, 3);
       }
     }
@@ -6506,7 +6531,7 @@ function updateSkillObjects(dt) {
         applyDamage(u, 10.0, { sourceTeam: sw.team, sourceUnit: owner, isSpell: true, color: '#2dd4bf' });
         spawnParticles(u.x, u.y, '#5eead4', 12);
         spawnShockwave(u.x, u.y, u.radius + 16, '#14b8a6', 0.22, 2.4);
-        SFX.slash();
+        SFX.char('liangyue', 'wave');
       }
     }
     const pad = sw.width * 0.75 + 24;
@@ -6595,7 +6620,7 @@ function updateSkillObjects(dt) {
       }
       spawnShockwave(wj.tx, wj.ty, blastR, '#d97706', 0.34, 2.8);
       spawnParticles(wj.tx, wj.ty, '#f59e0b', 16);
-      SFX.explode();
+      SFX.char('jiuniangzi', 'jar');
       state.wineJars.splice(i, 1);
     }
   }
@@ -6708,7 +6733,7 @@ function updateSkillObjects(dt) {
         k.phase = 'slash';
         k.slashTimer = 0.24;
         spawnShockwave(k.x, k.y, C * 1.1, '#bef264', 0.26, 2.4);
-        SFX.explode();
+        SFX.char('recoleta', 'charge');
       }
     } else {
       k.slashTimer -= dt;
@@ -6728,7 +6753,7 @@ function updateSkillObjects(dt) {
         addFloatText(a.x, a.y - a.radius - 8, '书页·技能刷新!', '#bef264');
         const pgOwner = state.balls.find(bb => bb.uid === pg.ownerUid);
         if (pgOwner && pgOwner.hp > 0) pgOwner.recoletaPageTimer = 7.0;
-        SFX.reset();
+        SFX.char('recoleta', 'quill');
         picked = true;
         break;
       }
@@ -6748,7 +6773,7 @@ function updateSkillObjects(dt) {
         z.tickTimer = 0.1;
         z.vfxTick = 0.4;
         z.beamFlash = 0.36;
-        SFX.laser();
+        SFX.char('twins', 'duo');
         state.shakeTime = Math.max(state.shakeTime, 0.14);
         for (const u of getEnemyUnits(z.team)) {
           if (dist(z.x, z.y, u.x, u.y) <= z.radius + u.radius) {
@@ -6874,7 +6899,7 @@ function updateSkillObjects(dt) {
       spawnShockwave(bh.x, bh.y, bh.explodeRadius * 0.6, '#a78bfa', 0.28, 2.2);
       spawnParticles(bh.x, bh.y, '#10b981', 20);
       spawnParticles(bh.x, bh.y, '#c4b5fd', 12);
-      SFX.explode();
+      SFX.char('silver_eagle', 'collapse');
       state.shakeTime = Math.max(state.shakeTime, 0.14);
       state.blackHoles.splice(i, 1);
     }
@@ -6903,7 +6928,7 @@ function updateSkillObjects(dt) {
       spawnShockwave(sp.tx, sp.ty, sp.blastRadius, '#a855f7', 0.30, 2.6);
       spawnShockwave(sp.tx, sp.ty, sp.blastRadius * 0.55, '#ffffff', 0.22, 2.0);
       spawnParticles(sp.tx, sp.ty, '#f5f3ff', 10);
-      SFX.explode();
+      SFX.char('nautika', 'impact');
       state.nautikaSkySpears.splice(i, 1);
     }
   }
@@ -6925,7 +6950,7 @@ function updateSkillObjects(dt) {
       spawnShockwave(rk.tx, rk.ty, rk.blastRadius * 0.5, '#fef08a', 0.20, 1.8);
       spawnParticles(rk.tx, rk.ty, '#fb923c', 12);
       triggerShake(0.06, 2.5);
-      SFX.explode();
+      SFX.char('igor', 'rocket');
       state.igorRockets.splice(i, 1);
     }
   }

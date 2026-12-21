@@ -59,6 +59,7 @@ const AudioPrefs = (() => {
 
 const SFX = (() => {
   let ctx = null;
+  let masterBus = null;
 
   function isHidden() {
     return typeof document !== 'undefined' && (document.hidden || document.visibilityState === 'hidden');
@@ -70,14 +71,32 @@ const SFX = (() => {
       const AC = window.AudioContext || window.webkitAudioContext;
       if (!AC) return null;
       ctx = new AC();
+      if (typeof ctx.createDynamicsCompressor === 'function') {
+        const comp = ctx.createDynamicsCompressor();
+        comp.threshold.setValueAtTime(-14, ctx.currentTime);
+        comp.knee.setValueAtTime(18, ctx.currentTime);
+        comp.ratio.setValueAtTime(6, ctx.currentTime);
+        comp.attack.setValueAtTime(0.004, ctx.currentTime);
+        comp.release.setValueAtTime(0.14, ctx.currentTime);
+        comp.connect(ctx.destination);
+        masterBus = comp;
+      } else {
+        masterBus = ctx.destination;
+      }
     }
     if (ctx.state === 'suspended') ctx.resume().catch(() => {});
     return ctx;
   }
 
+  function getOutput() {
+    const c = ensure();
+    return c ? (masterBus || c.destination) : null;
+  }
+
   function tone(freq, freqEnd, dur, type = 'triangle', vol = 0.12, delay = 0) {
     const c = ensure();
     if (!c) return;
+    const out = masterBus || c.destination;
     const scaledVol = Math.max(0.0002, vol * AudioPrefs.data.sfxVolume);
     const t = c.currentTime + delay;
     const osc = c.createOscillator();
@@ -89,7 +108,7 @@ const SFX = (() => {
     g.gain.linearRampToValueAtTime(scaledVol, t + 0.01);
     g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
     osc.connect(g);
-    g.connect(c.destination);
+    g.connect(out);
     osc.start(t);
     osc.stop(t + dur + 0.02);
   }
@@ -98,6 +117,14 @@ const SFX = (() => {
     get enabled() { return AudioPrefs.data.sfxEnabled; },
     get volume() { return AudioPrefs.data.sfxVolume; },
     get muted() { return !AudioPrefs.data.sfxEnabled; },
+    getContext: ensure,
+    getOutput,
+    char(charId, cue, opts) {
+      if (typeof SFX._playChar === 'function') {
+        return SFX._playChar(charId, cue, opts);
+      }
+      return false;
+    },
     suspendForBackground() {
       if (ctx && ctx.state === 'running') {
         ctx.suspend().catch(() => {});
@@ -874,7 +901,7 @@ function applyDamage(target, rawAmount, opts = {}) {
       const tx = target.x, ty = target.y;
       target.x = farthest.x; target.y = farthest.y;
       farthest.x = tx; farthest.y = ty;
-      SFX.shield();
+      SFX.char('kakania', 'swap');
       addFloatText(target.x, target.y - target.radius - 6, '镜影换位!', '#2dd4bf');
       return 0;
     }
@@ -999,7 +1026,7 @@ function applyDamage(target, rawAmount, opts = {}) {
       tickTimer: 0.2,
       dmgDealt: 0
     };
-    SFX.reset();
+    SFX.char('rubuska', 'revive');
     spawnParticles(target.x, target.y, '#9f1239', 18);
     addFloatText(target.x, target.y - target.radius - 8, '蝙蝠复生!', '#fb7185');
     recordBattleDamageStats(target, dmg, sourceUnit, sourceTeam);
@@ -1038,6 +1065,7 @@ function applyDamage(target, rawAmount, opts = {}) {
     const stored = target.lucyOrbs || 0;
     target.lucyOrbs = 0;
     if (stored > 0) fireLucyBolts(target, stored);
+    SFX.char('lucy', 'charge');
     spawnShockwave(target.x, target.y, state.cellSize * 1.25, '#38bdf8', 0.35, 2.6);
     spawnParticles(target.x, target.y, '#7dd3fc', 14);
     addFloatText(target.x, target.y - target.radius - 8, '⚡ 过载直发!', '#7dd3fc');
@@ -1077,7 +1105,7 @@ function applyDamage(target, rawAmount, opts = {}) {
             x: rx, y: ry, radius: 1.25 * C, delay: 0.5, maxDelay: 0.5, dmg: 10, color: '#a78bfa'
           });
           addFloatText(sourceUnit.x, sourceUnit.y - sourceUnit.radius - 8, '在劫难逃!', '#e879f9');
-          SFX.shield();
+          SFX.char('beryl', 'gem');
         }
       }
     }
@@ -1097,7 +1125,7 @@ function applyDamage(target, rawAmount, opts = {}) {
       target.recoletaFireTick = 0;
       target.selfHaltTimer = 0;
       addFloatText(target.x, target.y - target.radius - 8, '迷宫齐射!', '#fef08a');
-      SFX.laser();
+      SFX.char('recoleta', 'charge');
     }
     // Jiuniangzi: taking damage immediately interrupts drinking
     if (target.id === 'jiuniangzi' && target.jiuDrinking && !opts.isSelfDrain && dmg > 3) {
@@ -1125,6 +1153,7 @@ function applyDamage(target, rawAmount, opts = {}) {
         target.lucyFiring = true;
         target.lucyFireDelay = 0.8;
         target.selfHaltTimer = Math.max(target.selfHaltTimer || 0, 0.8);
+        SFX.char('lucy', 'charge');
         addFloatText(target.x, target.y - target.radius - 6, '+5⚡ 齐射蓄力', '#38bdf8');
       }
     }
