@@ -6,16 +6,18 @@ const BGM_TRACKS = [
   {
     id: 'classic',
     name: '经典竞技场',
-    sub: '8-bit 完整版 · 03:00',
     src: './assets/audio/bgm_classic.m4a'
   },
   {
     id: 'groove',
     name: '复古律动',
-    sub: '8-bit 节拍 · 02:59',
     src: './assets/audio/bgm_groove.m4a'
   }
 ];
+const BGM_STINGERS = {
+  win: './assets/audio/fanfare_win.m4a',
+  lose: './assets/audio/fanfare_lose.m4a'
+};
 
 function findBgmTrack(trackId) {
   return BGM_TRACKS.find(t => t.id === trackId) || BGM_TRACKS[0];
@@ -145,6 +147,8 @@ const SFX = (() => {
 
 const BGM = (() => {
   let audio = null;
+  let stingerAudio = null;
+  let stingerActive = false;
   let loadedTrackId = null;
   let unlocked = false;
   let pausedByBackground = false;
@@ -177,18 +181,48 @@ const BGM = (() => {
     return audio;
   }
 
+  function stopStingerInternal() {
+    stingerActive = false;
+    if (stingerAudio) {
+      try {
+        stingerAudio.onended = null;
+        stingerAudio.onerror = null;
+        stingerAudio.pause();
+        stingerAudio.currentTime = 0;
+      } catch (_) {}
+    }
+  }
+
   function applyState(tryPlay = false) {
     const a = ensureAudio();
     if (!a) return;
     const active = AudioPrefs.data.bgmEnabled && AudioPrefs.data.bgmVolume > 0.001;
     a.volume = active ? AudioPrefs.data.bgmVolume : 0;
+    if (stingerAudio) stingerAudio.volume = active ? AudioPrefs.data.bgmVolume : 0;
+
     if (isPageHidden()) {
-      if (!a.paused) {
+      if (stingerActive && stingerAudio && !stingerAudio.paused) {
+        pausedByBackground = true;
+        stingerAudio.pause();
+      } else if (!a.paused) {
         pausedByBackground = true;
         a.pause();
       }
       return;
     }
+
+    if (stingerActive && stingerAudio) {
+      if (!active) {
+        stopStingerInternal();
+      } else if (tryPlay && stingerAudio.paused) {
+        stingerAudio.play().then(() => {
+          unlocked = true;
+          pausedByBackground = false;
+        }).catch(() => {});
+      }
+      return;
+    }
+
     if (active) {
       if (tryPlay && a.paused) {
         a.play().then(() => {
@@ -203,6 +237,10 @@ const BGM = (() => {
   }
 
   function pauseForBackground() {
+    if (stingerActive && stingerAudio && !stingerAudio.paused) {
+      pausedByBackground = true;
+      stingerAudio.pause();
+    }
     if (audio && !audio.paused) {
       pausedByBackground = true;
       audio.pause();
@@ -211,6 +249,7 @@ const BGM = (() => {
 
   function stopCompletely() {
     pausedByBackground = false;
+    stopStingerInternal();
     if (audio) {
       try {
         audio.pause();
@@ -309,6 +348,7 @@ const BGM = (() => {
       const changed = nextTrack.id !== AudioPrefs.data.bgmTrackId || loadedTrackId !== nextTrack.id;
       AudioPrefs.data.bgmTrackId = nextTrack.id;
       AudioPrefs.save();
+      stopStingerInternal();
       const a = ensureAudio();
       if (a && changed) {
         try { a.currentTime = 0; } catch (_) {}
@@ -316,6 +356,53 @@ const BGM = (() => {
       unlocked = true;
       applyState(true);
       return nextTrack;
+    },
+    playStinger(type) {
+      const src = BGM_STINGERS[type];
+      if (!src || typeof Audio === 'undefined') return false;
+      if (isPageHidden() || !AudioPrefs.data.bgmEnabled || AudioPrefs.data.bgmVolume <= 0.001) return false;
+
+      stopStingerInternal();
+      if (audio && !audio.paused) {
+        try { audio.pause(); } catch (_) {}
+      }
+
+      if (!stingerAudio) {
+        stingerAudio = new Audio(src);
+        stingerAudio.preload = 'auto';
+      } else {
+        stingerAudio.src = src;
+        stingerAudio.load();
+      }
+      stingerAudio.loop = false;
+      stingerAudio.currentTime = 0;
+      stingerAudio.volume = AudioPrefs.data.bgmVolume;
+      stingerActive = true;
+
+      const finishStinger = () => {
+        if (!stingerActive) return;
+        stingerActive = false;
+        if (!isPageHidden() && AudioPrefs.data.bgmEnabled && AudioPrefs.data.bgmVolume > 0.001) {
+          applyState(true);
+        }
+      };
+      stingerAudio.onended = finishStinger;
+      stingerAudio.onerror = finishStinger;
+
+      stingerAudio.play().then(() => {
+        unlocked = true;
+        pausedByBackground = false;
+      }).catch(() => {
+        finishStinger();
+      });
+      return true;
+    },
+    stopStinger(resumeBgm = true) {
+      const wasActive = stingerActive;
+      stopStingerInternal();
+      if (wasActive && resumeBgm) {
+        applyState(true);
+      }
     },
     unlockAndPlay() {
       unlocked = true;
@@ -372,6 +459,13 @@ const state = {
     dummyMaxHp: 10000,
     dummyMovable: false,
     dummySpeed: 2.0,
+    dummyColEnabled: false,
+    dummyColDmg: 8,
+    envEnabled: false,
+    envMode: 'damage', // 'damage' | 'heal'
+    envRate: 10,
+    envTick: 0,
+    paused: false,
     dummyPlaced: false,
     dummySpawnX: 0,
     dummySpawnY: 0,

@@ -1889,65 +1889,145 @@ html, body {
   letter-spacing: 0.08em;
   color: var(--parchment-muted);
 }
-.bgm-track-list {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
+.bgm-dropdown {
+  position: relative;
+  width: 100%;
 }
-.bgm-track-btn {
+.bgm-dropdown-trigger {
   width: 100%;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  padding: 9px 12px;
+  padding: 9px 13px;
   border-radius: 8px;
-  background: rgba(24, 20, 16, 0.78);
-  border: 1px solid rgba(207, 169, 104, 0.24);
+  background: rgba(34, 30, 27, 0.94);
+  border: 1px solid rgba(207, 169, 104, 0.34);
   color: var(--parchment);
+  font-size: 13px;
+  font-weight: 700;
   cursor: pointer;
-  text-align: left;
-  transition: background 0.15s ease, border-color 0.15s ease, transform 0.12s ease;
+  transition: background 0.15s ease, border-color 0.15s ease;
 }
-.bgm-track-btn:hover {
-  border-color: rgba(235, 208, 148, 0.62);
-  background: rgba(42, 34, 25, 0.88);
-}
-.bgm-track-btn.is-active {
-  background: linear-gradient(135deg, rgba(207, 169, 104, 0.22), rgba(46, 36, 23, 0.92));
+.bgm-dropdown-trigger:hover,
+.bgm-dropdown.is-open .bgm-dropdown-trigger {
+  background: rgba(46, 40, 34, 0.98);
   border-color: var(--brass-bright);
-  box-shadow: inset 0 0 0 1px rgba(235, 208, 148, 0.22);
+  color: var(--brass-bright);
 }
-.bgm-track-info {
+.bgm-dropdown-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.bgm-dropdown-arrow {
+  font-size: 13px;
+  line-height: 1;
+  color: var(--parchment-muted);
+  transition: transform 0.18s ease, color 0.15s ease;
+  flex-shrink: 0;
+}
+.bgm-dropdown.is-open .bgm-dropdown-arrow {
+  transform: rotate(180deg);
+  color: var(--brass-bright);
+}
+.bgm-dropdown-menu {
+  position: absolute;
+  top: calc(100% + 5px);
+  left: 0;
+  right: 0;
+  z-index: 60;
+  padding: 6px;
+  border-radius: 9px;
+  background: rgba(36, 33, 31, 0.98);
+  border: 1px solid rgba(207, 169, 104, 0.42);
+  box-shadow: 0 14px 32px rgba(0, 0, 0, 0.65);
   display: flex;
   flex-direction: column;
   gap: 2px;
-  min-width: 0;
 }
-.bgm-track-name {
-  font-size: 13px;
-  font-weight: 800;
+.bgm-dropdown-option {
+  width: 100%;
+  padding: 9px 12px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
   color: var(--parchment);
+  font-size: 13px;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.12s ease, color 0.12s ease;
 }
-.bgm-track-btn.is-active .bgm-track-name {
+.bgm-dropdown-option:hover {
+  background: rgba(207, 169, 104, 0.16);
+  color: #fff8eb;
+}
+.bgm-dropdown-option.is-selected {
+  background: rgba(207, 169, 104, 0.24);
   color: var(--brass-bright);
-}
-.bgm-track-sub {
-  font-size: 11px;
-  color: var(--parchment-muted);
-}
-.bgm-track-badge {
-  font-size: 11px;
   font-weight: 800;
-  padding: 2px 8px;
-  border-radius: 999px;
-  border: 1px solid rgba(207, 169, 104, 0.3);
-  color: var(--parchment-muted);
-  flex-shrink: 0;
 }
-.bgm-track-btn.is-active .bgm-track-badge {
-  background: rgba(235, 208, 148, 0.2);
-  border-color: rgba(235, 208, 148, 0.75);
+
+/* ==================== TRAINING CONSOLE EXTENSIONS ==================== */
+.tr-sub-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 6px 8px;
+  border-radius: 8px;
+  background: rgba(14, 11, 9, 0.65);
+  border: 1px solid rgba(207, 169, 104, 0.18);
+}
+.tr-num-sm {
+  width: 64px;
+  flex: 0 0 64px;
+  padding: 4px 6px;
+  font-size: 12px;
+  text-align: center;
+}
+.tr-seg-row {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 4px;
+}
+.tr-seg-btn {
+  padding: 5px 6px;
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--parchment-muted);
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(207, 169, 104, 0.22);
+  cursor: pointer;
+  transition: background 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+}
+.tr-seg-btn:hover {
+  color: var(--parchment);
+  border-color: rgba(207, 169, 104, 0.45);
+}
+.tr-seg-btn.is-active[data-env-mode="damage"] {
+  background: rgba(185, 60, 60, 0.28);
+  border-color: rgba(248, 113, 113, 0.72);
+  color: #fecaca;
+}
+.tr-seg-btn.is-active[data-env-mode="heal"] {
+  background: rgba(22, 101, 52, 0.34);
+  border-color: rgba(74, 222, 128, 0.72);
+  color: #bbf7d0;
+}
+.tr-heal-btn {
+  border-color: rgba(74, 222, 128, 0.42);
+  color: #bbf7d0;
+}
+.tr-heal-btn:hover {
+  border-color: rgba(74, 222, 128, 0.8);
+  background: rgba(22, 101, 52, 0.32);
+  color: #ecfdf5;
+}
+.tr-pause-btn.is-paused {
+  background: linear-gradient(135deg, rgba(229, 196, 130, 0.26), rgba(185, 139, 68, 0.22));
+  border-color: var(--brass-bright);
   color: var(--brass-bright);
 }
 

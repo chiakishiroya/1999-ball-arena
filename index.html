@@ -4,6 +4,8 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>1999 弹球竞技场</title>
+  <link rel="icon" type="image/png" href="./assets/images/favicon.png" />
+  <link rel="apple-touch-icon" href="./assets/images/favicon.png" />
   <link rel="stylesheet" href="./css/styles.css" />
 </head>
 <body>
@@ -309,12 +311,50 @@
               <span>木桩可移动</span>
               <input id="trDummyMoveToggle" type="checkbox" />
             </label>
-            <div id="trSpeedWrap" class="tr-speed-wrap">
+            <div id="trSpeedWrap" class="tr-speed-wrap hidden">
               <div class="tr-speed-head">
                 <span class="tr-label" style="margin:0;">木桩移速</span>
-                <span id="trDummySpeedVal" class="tabular-nums" style="color:var(--brass-bright);font-weight:700;">2.0 格/秒</span>
+                <span id="trDummySpeedVal" class="tabular-nums" style="color:var(--brass-bright);font-weight:700;">2.00 格/秒</span>
               </div>
-              <input id="trDummySpeedRange" type="range" min="0.5" max="6.0" step="0.5" value="2.0" class="tr-range" />
+              <input id="trDummySpeedRange" type="range" min="0.05" max="6.00" step="0.05" value="2.00" class="tr-range" />
+            </div>
+          </div>
+
+          <div class="tr-ctrl-group">
+            <label class="tr-toggle-row">
+              <span>木桩碰撞伤害</span>
+              <input id="trDummyColToggle" type="checkbox" />
+            </label>
+            <div id="trDummyColWrap" class="tr-sub-panel hidden">
+              <div class="tr-speed-head">
+                <span class="tr-label" style="margin:0;">碰撞伤害值</span>
+                <span id="trDummyColVal" class="tabular-nums" style="color:#f87171;font-weight:700;">8 点</span>
+              </div>
+              <div class="tr-input-row">
+                <input id="trDummyColRange" type="range" min="1" max="100" step="1" value="8" class="tr-range" />
+                <input id="trDummyColInput" type="number" min="0" max="9999" step="1" value="8" class="tr-num-input tr-num-sm tabular-nums" aria-label="木桩碰撞伤害数值" />
+              </div>
+            </div>
+          </div>
+
+          <div class="tr-ctrl-group">
+            <label class="tr-toggle-row">
+              <span>环境伤害 / 治疗</span>
+              <input id="trEnvEffectToggle" type="checkbox" />
+            </label>
+            <div id="trEnvEffectWrap" class="tr-sub-panel hidden">
+              <div class="tr-seg-row" role="radiogroup" aria-label="环境效果类型">
+                <button id="trEnvModeDmgBtn" type="button" class="tr-seg-btn is-active" data-env-mode="damage">环境伤害</button>
+                <button id="trEnvModeHealBtn" type="button" class="tr-seg-btn" data-env-mode="heal">环境治疗</button>
+              </div>
+              <div class="tr-speed-head">
+                <span id="trEnvRateLabel" class="tr-label" style="margin:0;">每秒无来源伤害</span>
+                <span id="trEnvRateVal" class="tabular-nums" style="color:#fb7185;font-weight:700;">10 点/秒</span>
+              </div>
+              <div class="tr-input-row">
+                <input id="trEnvRateRange" type="range" min="1" max="100" step="1" value="10" class="tr-range" />
+                <input id="trEnvRateInput" type="number" min="0" max="9999" step="1" value="10" class="tr-num-input tr-num-sm tabular-nums" aria-label="每秒环境数值" />
+              </div>
             </div>
           </div>
 
@@ -325,6 +365,8 @@
 
           <div class="tr-ctrl-group">
             <button id="trResetCdBtn" type="button" class="btn-brass tr-full-btn">⚡ 重置角色 CD</button>
+            <button id="trFullHealBtn" type="button" class="btn-ghost-1999 tr-full-btn tr-heal-btn">💚 恢复全部体力</button>
+            <button id="trPauseBtn" type="button" class="btn-ghost-1999 tr-full-btn tr-pause-btn">⏸ 暂停游戏</button>
           </div>
         </aside>
       </div>
@@ -450,7 +492,13 @@
         </div>
         <div class="bgm-track-section">
           <div class="bgm-track-label">曲目切换</div>
-          <div id="bgmTrackList" class="bgm-track-list" role="radiogroup" aria-label="背景音乐曲目选择"></div>
+          <div id="bgmDropdown" class="bgm-dropdown">
+            <button id="bgmDropdownBtn" type="button" class="bgm-dropdown-trigger" aria-haspopup="listbox" aria-expanded="false">
+              <span id="bgmDropdownLabel" class="bgm-dropdown-label">经典竞技场</span>
+              <span class="bgm-dropdown-arrow" aria-hidden="true">▾</span>
+            </button>
+            <div id="bgmDropdownMenu" class="bgm-dropdown-menu hidden" role="listbox" aria-label="背景音乐曲目选择"></div>
+          </div>
         </div>
       </div>
 

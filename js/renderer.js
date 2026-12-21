@@ -4936,6 +4936,45 @@ function drawArena(ctx) {
       ctx.fillText(`${dummy.dummyRespawnTimer.toFixed(1)}s`, rx, ry);
       ctx.restore();
     }
+    for (const pb of state.balls) {
+      if (pb.team === 'player' && pb.playerDead && pb.playerRespawnTimer > 0) {
+        const px = pb.playerRespawnX || pb.x || C * 1.6;
+        const py = pb.playerRespawnY || pb.y || S * 0.5;
+        ctx.save();
+        ctx.strokeStyle = 'rgba(103, 194, 228, 0.85)';
+        ctx.lineWidth = 2;
+        ctx.setLineDash([5, 4]);
+        ctx.beginPath(); ctx.arc(px, py, C * 0.5, 0, Math.PI * 2); ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.fillStyle = 'rgba(14, 22, 30, 0.78)';
+        ctx.beginPath(); ctx.arc(px, py, C * 0.44, 0, Math.PI * 2); ctx.fill();
+        ctx.font = '800 11px Inter, sans-serif';
+        ctx.fillStyle = '#7dd3fc';
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText(`${pb.playerRespawnTimer.toFixed(1)}s`, px, py);
+        ctx.restore();
+      }
+    }
+    if (state.training.paused && state.phase === 'battle') {
+      ctx.save();
+      ctx.fillStyle = 'rgba(12, 10, 8, 0.42)';
+      ctx.fillRect(0, 0, S, S);
+      const bw = 148, bh = 42;
+      const bx = (S - bw) / 2, by = (S - bh) / 2;
+      ctx.fillStyle = 'rgba(22, 18, 14, 0.92)';
+      ctx.strokeStyle = '#ebd094';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.roundRect(bx, by, bw, bh, 10);
+      ctx.fill();
+      ctx.stroke();
+      ctx.font = '800 15px "Georgia", "Noto Serif SC", serif';
+      ctx.fillStyle = '#ebd094';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('⏸ 已暂停', S / 2, S / 2 + 1);
+      ctx.restore();
+    }
     if (state.phase === 'place_dummy' || state.training.repositioning) {
       const hp = state.training.hoverPoint || { x: S * 0.72, y: S * 0.5 };
       const r = C * 0.5;

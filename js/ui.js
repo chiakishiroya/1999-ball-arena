@@ -10,7 +10,7 @@ function bindDom() {
     'brandHomeBtn', 'headerScorePill', 'headerDotsPlayer', 'headerDotsAi',
     'headerHomeBtn', 'headerSettingsBtn', 'homeSettingsBtn', 'resetMatchBtn',
     'settingsModal', 'settingsCloseBtn',
-    'bgmToggleBtn', 'bgmVolumeRange', 'bgmVolumeVal', 'bgmTrackList',
+    'bgmToggleBtn', 'bgmVolumeRange', 'bgmVolumeVal', 'bgmDropdown', 'bgmDropdownBtn', 'bgmDropdownLabel', 'bgmDropdownMenu',
     'sfxToggleBtn', 'sfxVolumeRange', 'sfxVolumeVal',
     'homeView', 'goBattleBtn', 'goCodexBtn', 'homeAvatarRibbon',
     'modeView', 'modeBackHomeBtn',
@@ -34,8 +34,11 @@ function bindDom() {
     'arenaStageRow', 'trainingStatsPanel', 'trainingConsolePanel',
     'trElapsedVal', 'trDpsVal', 'trTotalDmgVal', 'trHpsVal', 'trTotalHealVal', 'trResetStatsBtn',
     'trDummyHpInput', 'trApplyHpBtn', 'trRepositionBtn',
-    'trDummyMoveToggle', 'trDummySpeedRange', 'trDummySpeedVal',
-    'trCharSelect', 'trResetCdBtn'
+    'trDummyMoveToggle', 'trSpeedWrap', 'trDummySpeedRange', 'trDummySpeedVal',
+    'trDummyColToggle', 'trDummyColWrap', 'trDummyColRange', 'trDummyColInput', 'trDummyColVal',
+    'trEnvEffectToggle', 'trEnvEffectWrap', 'trEnvModeDmgBtn', 'trEnvModeHealBtn',
+    'trEnvRateLabel', 'trEnvRateVal', 'trEnvRateRange', 'trEnvRateInput',
+    'trCharSelect', 'trResetCdBtn', 'trFullHealBtn', 'trPauseBtn'
   ];
   ids.forEach(id => { els[id] = document.getElementById(id); });
 }
@@ -51,7 +54,15 @@ function setActiveView(v) {
   if (els.headerSettingsBtn) els.headerSettingsBtn.classList.toggle('hidden', v === 'home');
   els.resetMatchBtn.classList.toggle('hidden', !inBattle);
   els.headerScorePill.classList.toggle('hidden', !showScore);
-  if (v !== 'arena') stopLoop();
+  if (v !== 'arena') {
+    stopLoop();
+    state.training.paused = false;
+  }
+  if (v === 'home' || v === 'mode' || v === 'select' || v === 'arena') {
+    if (typeof BGM !== 'undefined' && typeof BGM.stopStinger === 'function') {
+      BGM.stopStinger(true);
+    }
+  }
 }
 
 function renderScoreDots() {
@@ -575,6 +586,8 @@ function startRoundArena(opts = {}) {
   state.aimPoint = null;
   state.training.repositioning = false;
   state.training.hoverPoint = null;
+  state.training.paused = false;
+  state.training.envTick = 0;
   els.resultOverlay.classList.add('hidden');
   els.aimBanner.classList.remove('hidden');
 
@@ -609,9 +622,7 @@ function startRoundArena(opts = {}) {
     resetTrainingStats();
     populateTrainingCharSelect(playerChars[0].id);
     if (els.trDummyHpInput) els.trDummyHpInput.value = String(state.training.dummyMaxHp);
-    if (els.trDummyMoveToggle) els.trDummyMoveToggle.checked = !!state.training.dummyMovable;
-    if (els.trDummySpeedRange) els.trDummySpeedRange.value = String(state.training.dummySpeed);
-    if (els.trDummySpeedVal) els.trDummySpeedVal.textContent = `${Number(state.training.dummySpeed).toFixed(1)} 格/秒`;
+    if (typeof syncTrainingConsoleUI === 'function') syncTrainingConsoleUI();
   } else if (two) {
     const p1 = createBall('player', playerChars[0], 1.5, 1.5);
     const p2 = createBall('player', playerChars[1] || playerChars[0], 1.5, 8.5);
@@ -732,9 +743,16 @@ function getSkillStatusLabel(b) {
       const rem = Math.max(0, b.dummyRespawnTimer || 0);
       return [`重生倒计时 ${rem.toFixed(1)}s`, Math.max(0, 1 - rem / 2.0)];
     }
+    const colTxt = state.training.dummyColEnabled
+      ? `${Math.round(Number(state.training.dummyColDmg) || 0)}碰撞伤`
+      : '0碰撞伤';
     return state.training.dummyMovable
-      ? [`移动中 · ${Number(state.training.dummySpeed).toFixed(1)}格/s · 0碰撞伤`, 1]
-      : ['静止木桩 · 0碰撞伤害', 1];
+      ? [`移动中 · ${Number(state.training.dummySpeed).toFixed(2)}格/s · ${colTxt}`, 1]
+      : [`静止木桩 · ${colTxt}`, 1];
+  }
+  if (isTrainingMode() && b.playerDead) {
+    const rem = Math.max(0, b.playerRespawnTimer || 0);
+    return [`复活倒计时 ${rem.toFixed(1)}s`, Math.max(0, 1 - rem / 1.0)];
   }
   if (b.hp <= 0) return ['已阵亡', 0];
   const C = state.cellSize || 60;
@@ -1208,9 +1226,17 @@ function finishRound() {
   if (pAlive && !aAlive) winner = 'player';
   else if (aAlive && !pAlive) winner = 'ai';
 
-  if (winner === 'player') { state.playerWins += 1; SFX.win(); }
-  else if (winner === 'ai') { state.aiWins += 1; SFX.lose(); }
-  else { SFX.ballHit(); }
+  if (winner === 'player') {
+    state.playerWins += 1;
+    const played = (typeof BGM !== 'undefined' && typeof BGM.playStinger === 'function') ? BGM.playStinger('win') : false;
+    if (!played) SFX.win();
+  } else if (winner === 'ai') {
+    state.aiWins += 1;
+    const played = (typeof BGM !== 'undefined' && typeof BGM.playStinger === 'function') ? BGM.playStinger('lose') : false;
+    if (!played) SFX.lose();
+  } else {
+    SFX.ballHit();
+  }
 
   // Upload classic-mode round outcome (both blue & red rosters counted; deduplicated by roundId)
   if (!isDraftMode() && !isTrainingMode() && (winner === 'player' || winner === 'ai') && !state.roundReported) {
@@ -1241,7 +1267,7 @@ function startLoop() {
   const tick = now => {
     const dt = Math.min(0.033, Math.max(0.001, (now - lastTs) / 1000));
     lastTs = now;
-    if (state.phase === 'battle') {
+    if (state.phase === 'battle' && !(isTrainingMode() && state.training.paused)) {
       updateBattle(dt);
       updateHud();
     }
@@ -1308,33 +1334,37 @@ function wireEvents() {
   els.codexGoBattleBtn.addEventListener('click', () => { SFX.click(); setActiveView('mode'); });
   els.selectBackModeBtn.addEventListener('click', () => { SFX.click(); setActiveView('mode'); });
 
-  function renderBgmTrackList() {
-    if (!els.bgmTrackList || !BGM.tracks) return;
-    const currentId = BGM.trackId;
-    els.bgmTrackList.innerHTML = '';
-    BGM.tracks.forEach((track, idx) => {
-      const active = track.id === currentId;
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = 'bgm-track-btn' + (active ? ' is-active' : '');
-      btn.setAttribute('role', 'radio');
-      btn.setAttribute('aria-checked', String(active));
-      btn.dataset.trackId = track.id;
-      btn.innerHTML = `
-        <span class="bgm-track-info">
-          <span class="bgm-track-name">0${idx + 1} · ${escapeHtmlText(track.name)}</span>
-          <span class="bgm-track-sub">${escapeHtmlText(track.sub)}</span>
-        </span>
-        <span class="bgm-track-badge">${active ? (BGM.enabled ? '♪ 播放中' : '已选中') : '切换'}</span>
-      `;
-      btn.addEventListener('click', () => {
+  function setBgmDropdownOpen(open) {
+    if (!els.bgmDropdown || !els.bgmDropdownMenu || !els.bgmDropdownBtn) return;
+    const isOpen = !!open;
+    els.bgmDropdown.classList.toggle('is-open', isOpen);
+    els.bgmDropdownMenu.classList.toggle('hidden', !isOpen);
+    els.bgmDropdownBtn.setAttribute('aria-expanded', String(isOpen));
+  }
+
+  function renderBgmDropdown() {
+    if (!els.bgmDropdownMenu || !els.bgmDropdownLabel || !BGM.tracks) return;
+    const current = BGM.currentTrack || BGM.tracks[0];
+    els.bgmDropdownLabel.textContent = current ? current.name : '';
+    els.bgmDropdownMenu.innerHTML = '';
+    BGM.tracks.forEach(track => {
+      const selected = current && track.id === current.id;
+      const opt = document.createElement('button');
+      opt.type = 'button';
+      opt.className = 'bgm-dropdown-option' + (selected ? ' is-selected' : '');
+      opt.setAttribute('role', 'option');
+      opt.setAttribute('aria-selected', String(selected));
+      opt.dataset.trackId = track.id;
+      opt.textContent = track.name;
+      opt.addEventListener('click', () => {
         if (!BGM.enabled) BGM.setEnabled(true);
         if (BGM.volume <= 0.001) BGM.setVolume(0.45);
         BGM.setTrack(track.id);
         SFX.click();
+        setBgmDropdownOpen(false);
         syncSettingsUI();
       });
-      els.bgmTrackList.appendChild(btn);
+      els.bgmDropdownMenu.appendChild(opt);
     });
   }
 
@@ -1347,7 +1377,7 @@ function wireEvents() {
     els.bgmToggleBtn.querySelector('.settings-switch-text').textContent = bgmOn ? '开启' : '关闭';
     els.bgmVolumeRange.value = String(bgmPct);
     els.bgmVolumeVal.textContent = bgmPct + '%';
-    renderBgmTrackList();
+    renderBgmDropdown();
 
     const sfxOn = SFX.enabled;
     const sfxPct = Math.round(SFX.volume * 100);
@@ -1359,12 +1389,28 @@ function wireEvents() {
   }
 
   function openSettingsModal() {
+    setBgmDropdownOpen(false);
     syncSettingsUI();
     els.settingsModal.classList.remove('hidden');
   }
   function closeSettingsModal() {
+    setBgmDropdownOpen(false);
     els.settingsModal.classList.add('hidden');
   }
+
+  if (els.bgmDropdownBtn) {
+    els.bgmDropdownBtn.addEventListener('click', e => {
+      e.stopPropagation();
+      SFX.click();
+      const willOpen = els.bgmDropdownMenu && els.bgmDropdownMenu.classList.contains('hidden');
+      setBgmDropdownOpen(willOpen);
+    });
+  }
+  document.addEventListener('click', e => {
+    if (els.bgmDropdown && !els.bgmDropdown.contains(e.target)) {
+      setBgmDropdownOpen(false);
+    }
+  });
 
   syncSettingsUI();
 
@@ -1593,10 +1639,11 @@ function wireEvents() {
     els.trDummyMoveToggle.addEventListener('change', () => {
       SFX.click();
       state.training.dummyMovable = !!els.trDummyMoveToggle.checked;
+      syncTrainingConsoleUI();
       const dummy = state.balls.find(b => b.isTrainingDummy);
       if (dummy && !dummy.dummyDead) {
         if (state.training.dummyMovable) {
-          const spd = Number(state.training.dummySpeed) || 2.0;
+          const spd = Math.max(0.05, Number(state.training.dummySpeed) || 2.0);
           dummy.baseSpeedCells = spd;
           dummy.speedCells = spd;
           const ang = Math.random() * Math.PI * 2;
@@ -1615,9 +1662,9 @@ function wireEvents() {
   }
   if (els.trDummySpeedRange) {
     els.trDummySpeedRange.addEventListener('input', () => {
-      const spd = Math.max(0.5, Math.min(6.0, Number(els.trDummySpeedRange.value) || 2.0));
+      const spd = Math.round(Math.max(0.05, Math.min(6.0, Number(els.trDummySpeedRange.value) || 2.0)) * 20) / 20;
       state.training.dummySpeed = spd;
-      if (els.trDummySpeedVal) els.trDummySpeedVal.textContent = `${spd.toFixed(1)} 格/秒`;
+      if (els.trDummySpeedVal) els.trDummySpeedVal.textContent = `${spd.toFixed(2)} 格/秒`;
       const dummy = state.balls.find(b => b.isTrainingDummy);
       if (dummy && state.training.dummyMovable) {
         dummy.baseSpeedCells = spd;
@@ -1627,9 +1674,83 @@ function wireEvents() {
           dummy.vx = (dummy.vx / cur) * spd * state.cellSize;
           dummy.vy = (dummy.vy / cur) * spd * state.cellSize;
         }
+        updateHud();
       }
     });
   }
+
+  // Training: Dummy collision damage toggle & value
+  function applyTrainingDummyColDmg(val) {
+    const dmg = Math.max(0, Math.min(9999, Math.round(Number(val) || 0)));
+    state.training.dummyColDmg = dmg;
+    if (els.trDummyColInput) els.trDummyColInput.value = String(dmg);
+    if (els.trDummyColRange) els.trDummyColRange.value = String(Math.min(100, Math.max(1, dmg)));
+    if (els.trDummyColVal) els.trDummyColVal.textContent = `${dmg} 点`;
+    const dummy = state.balls.find(b => b.isTrainingDummy);
+    if (dummy) {
+      dummy.collisionDmg = state.training.dummyColEnabled ? dmg : 0;
+      updateHud();
+    }
+  }
+  if (els.trDummyColToggle) {
+    els.trDummyColToggle.addEventListener('change', () => {
+      SFX.click();
+      state.training.dummyColEnabled = !!els.trDummyColToggle.checked;
+      syncTrainingConsoleUI();
+      const dummy = state.balls.find(b => b.isTrainingDummy);
+      if (dummy) {
+        dummy.collisionDmg = state.training.dummyColEnabled ? (Number(state.training.dummyColDmg) || 0) : 0;
+        addFloatText(dummy.x, dummy.y - dummy.radius - 6, state.training.dummyColEnabled ? `木桩碰撞伤 ${dummy.collisionDmg}` : '木桩无碰撞伤', '#fca5a5');
+        updateHud();
+      }
+    });
+  }
+  if (els.trDummyColRange) {
+    els.trDummyColRange.addEventListener('input', () => applyTrainingDummyColDmg(els.trDummyColRange.value));
+  }
+  if (els.trDummyColInput) {
+    els.trDummyColInput.addEventListener('input', () => applyTrainingDummyColDmg(els.trDummyColInput.value));
+  }
+
+  // Training: Environmental sourceless damage / healing toggle, mode & rate
+  function applyTrainingEnvRate(val) {
+    const rate = Math.max(0, Math.min(9999, Math.round(Number(val) || 0)));
+    state.training.envRate = rate;
+    if (els.trEnvRateInput) els.trEnvRateInput.value = String(rate);
+    if (els.trEnvRateRange) els.trEnvRateRange.value = String(Math.min(100, Math.max(1, rate)));
+    if (els.trEnvRateVal) els.trEnvRateVal.textContent = `${rate} 点/秒`;
+  }
+  if (els.trEnvEffectToggle) {
+    els.trEnvEffectToggle.addEventListener('change', () => {
+      SFX.click();
+      state.training.envEnabled = !!els.trEnvEffectToggle.checked;
+      state.training.envTick = 0;
+      syncTrainingConsoleUI();
+    });
+  }
+  if (els.trEnvModeDmgBtn) {
+    els.trEnvModeDmgBtn.addEventListener('click', () => {
+      SFX.click();
+      state.training.envMode = 'damage';
+      state.training.envTick = 0;
+      syncTrainingConsoleUI();
+    });
+  }
+  if (els.trEnvModeHealBtn) {
+    els.trEnvModeHealBtn.addEventListener('click', () => {
+      SFX.click();
+      state.training.envMode = 'heal';
+      state.training.envTick = 0;
+      syncTrainingConsoleUI();
+    });
+  }
+  if (els.trEnvRateRange) {
+    els.trEnvRateRange.addEventListener('input', () => applyTrainingEnvRate(els.trEnvRateRange.value));
+  }
+  if (els.trEnvRateInput) {
+    els.trEnvRateInput.addEventListener('input', () => applyTrainingEnvRate(els.trEnvRateInput.value));
+  }
+
   if (els.trCharSelect) {
     els.trCharSelect.addEventListener('change', () => {
       if (!isTrainingMode()) return;
@@ -1647,6 +1768,24 @@ function wireEvents() {
       updateHud();
     });
   }
+  if (els.trFullHealBtn) {
+    els.trFullHealBtn.addEventListener('click', () => {
+      if (!isTrainingMode()) return;
+      healTrainingPlayersFull();
+      updateHud();
+    });
+  }
+  if (els.trPauseBtn) {
+    els.trPauseBtn.addEventListener('click', () => {
+      if (!isTrainingMode()) return;
+      SFX.click();
+      state.training.paused = !state.training.paused;
+      syncTrainingConsoleUI();
+      if (state.phase === 'battle') {
+        els.hudPhaseText.textContent = state.training.paused ? '已暂停' : '测试中';
+      }
+    });
+  }
   if (els.trResetStatsBtn) {
     els.trResetStatsBtn.addEventListener('click', () => {
       if (!isTrainingMode()) return;
@@ -1655,12 +1794,48 @@ function wireEvents() {
     });
   }
 
+  syncTrainingConsoleUI();
+
   window.addEventListener('resize', () => {
     if (state.view === 'arena') {
       resizeCanvas();
       drawArena(els.arenaCanvas.getContext('2d'));
     }
   });
+}
+
+function syncTrainingConsoleUI() {
+  const tr = state.training;
+  if (els.trDummyMoveToggle) els.trDummyMoveToggle.checked = !!tr.dummyMovable;
+  if (els.trSpeedWrap) els.trSpeedWrap.classList.toggle('hidden', !tr.dummyMovable);
+  if (els.trDummySpeedRange) els.trDummySpeedRange.value = Number(tr.dummySpeed || 2.0).toFixed(2);
+  if (els.trDummySpeedVal) els.trDummySpeedVal.textContent = `${Number(tr.dummySpeed || 2.0).toFixed(2)} 格/秒`;
+
+  if (els.trDummyColToggle) els.trDummyColToggle.checked = !!tr.dummyColEnabled;
+  if (els.trDummyColWrap) els.trDummyColWrap.classList.toggle('hidden', !tr.dummyColEnabled);
+  const colDmg = Math.max(0, Math.round(Number(tr.dummyColDmg) || 0));
+  if (els.trDummyColRange) els.trDummyColRange.value = String(Math.min(100, Math.max(1, colDmg)));
+  if (els.trDummyColInput) els.trDummyColInput.value = String(colDmg);
+  if (els.trDummyColVal) els.trDummyColVal.textContent = `${colDmg} 点`;
+
+  if (els.trEnvEffectToggle) els.trEnvEffectToggle.checked = !!tr.envEnabled;
+  if (els.trEnvEffectWrap) els.trEnvEffectWrap.classList.toggle('hidden', !tr.envEnabled);
+  const isHeal = tr.envMode === 'heal';
+  if (els.trEnvModeDmgBtn) els.trEnvModeDmgBtn.classList.toggle('is-active', !isHeal);
+  if (els.trEnvModeHealBtn) els.trEnvModeHealBtn.classList.toggle('is-active', isHeal);
+  if (els.trEnvRateLabel) els.trEnvRateLabel.textContent = isHeal ? '每秒环境治疗' : '每秒无来源伤害';
+  const envRate = Math.max(0, Math.round(Number(tr.envRate) || 0));
+  if (els.trEnvRateRange) els.trEnvRateRange.value = String(Math.min(100, Math.max(1, envRate)));
+  if (els.trEnvRateInput) els.trEnvRateInput.value = String(envRate);
+  if (els.trEnvRateVal) {
+    els.trEnvRateVal.textContent = `${envRate} 点/秒`;
+    els.trEnvRateVal.style.color = isHeal ? '#4ade80' : '#fb7185';
+  }
+
+  if (els.trPauseBtn) {
+    els.trPauseBtn.classList.toggle('is-paused', !!tr.paused);
+    els.trPauseBtn.textContent = tr.paused ? '▶ 继续游戏' : '⏸ 暂停游戏';
+  }
 }
 
 function updateLoadingUI(loaded, total, statusText) {

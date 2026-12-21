@@ -1024,7 +1024,7 @@ function updateBattle(dt) {
   // Remove dead summons
   state.summons = state.summons.filter(s => s.hp > 0 || (s.summonType === 'nameless_moth' && !s.mothDetonated));
 
-  // 6. Check win/loss (or Training Mode dummy respawn & continuous testing)
+  // 6. Check win/loss (or Training Mode dummy respawn, environmental effect & 1.0s player respawn)
   if (isTrainingMode()) {
     state.training.elapsed += dt;
     const dummy = state.balls.find(b => b.isTrainingDummy);
@@ -1044,13 +1044,50 @@ function updateBattle(dt) {
         }
       }
     }
-    // Keep player alive if self-drain characters ever hit 0 HP in training
+
+    // Environmental sourceless damage or healing per second
+    if (state.training.envEnabled && (Number(state.training.envRate) || 0) > 0) {
+      state.training.envTick = (state.training.envTick || 0) + dt;
+      while (state.training.envTick >= 1.0) {
+        state.training.envTick -= 1.0;
+        const rate = Math.max(0, Number(state.training.envRate) || 0);
+        for (const pb of state.balls) {
+          if (pb.team !== 'player' || pb.hp <= 0 || pb.playerDead) continue;
+          if (state.training.envMode === 'heal') {
+            const actual = Math.min(pb.maxHp - pb.hp, rate);
+            pb.hp = Math.min(pb.maxHp, pb.hp + rate);
+            if (actual >= 0.5) {
+              addFloatText(pb.x + (Math.random() - 0.5) * 10, pb.y - pb.radius - 4, `+${Math.round(actual)}`, '#4ade80');
+            }
+          } else {
+            applyDamage(pb, rate, { sourceTeam: null, sourceUnit: null, isDot: false, color: '#fb7185' });
+          }
+        }
+      }
+    } else {
+      state.training.envTick = 0;
+    }
+
+    // Player death -> 1.0s respawn in training mode
     for (const pb of state.balls) {
-      if (pb.team === 'player' && pb.hp <= 0) {
-        pb.hp = pb.maxHp;
-        pb.offField = false;
-        pb.invuln = false;
-        addFloatText(pb.x, pb.y - pb.radius - 8, '测试自动满血', '#4ade80');
+      if (pb.team !== 'player') continue;
+      if (pb.hp <= 0 && !pb.playerDead) {
+        pb.playerDead = true;
+        pb.playerRespawnTimer = 1.0;
+        pb.playerRespawnX = pb.x;
+        pb.playerRespawnY = pb.y;
+        pb.offField = true;
+        pb.invuln = true;
+        pb.vx = 0; pb.vy = 0;
+        pb.kbTime = 0; pb.kbVx = 0; pb.kbVy = 0;
+        SFX.explode();
+        spawnParticles(pb.x, pb.y, '#67c2e4', 18);
+        addFloatText(pb.x, pb.y - pb.radius - 8, '已阵亡 · 1.0s复活', '#fca5a5');
+      } else if (pb.playerDead) {
+        pb.playerRespawnTimer -= dt;
+        if (pb.playerRespawnTimer <= 0) {
+          respawnTrainingPlayer(pb);
+        }
       }
     }
   } else {
@@ -1072,7 +1109,9 @@ function getEffectiveSpeedPx(u) {
 }
 
 function getEffectiveCollisionDmg(u) {
-  if (u.isTrainingDummy) return 0;
+  if (u.isTrainingDummy) {
+    return state.training.dummyColEnabled ? Math.max(0, Number(state.training.dummyColDmg) || 0) : 0;
+  }
   let d = u.collisionDmg;
   if (u.glyndwrBuffTimer > 0) d += 4;
   return d;
@@ -1087,7 +1126,7 @@ function createTrainingDummy(px, py) {
     name: '测试木桩',
     accent: '#cfa968',
     hp: maxHp,
-    collisionDmg: 0,
+    collisionDmg: state.training.dummyColEnabled ? Math.max(0, Number(state.training.dummyColDmg) || 0) : 0,
     speedCells: spd
   }, px / C, py / C);
   dummy.isTrainingDummy = true;
@@ -1138,6 +1177,53 @@ function respawnTrainingDummy(dummy) {
   SFX.reset();
   spawnShockwave(dummy.x, dummy.y, C * 1.1, '#cfa968', 0.3, 2.2);
   addFloatText(dummy.x, dummy.y - dummy.radius - 6, '木桩重生!', '#4ade80');
+}
+
+function respawnTrainingPlayer(pb, isManualHeal = false) {
+  if (!pb) return;
+  const C = state.cellSize;
+  const S = state.arenaSize;
+  const rx = Math.max(pb.radius, Math.min(S - pb.radius, pb.playerRespawnX || C * 1.6));
+  const ry = Math.max(pb.radius, Math.min(S - pb.radius, pb.playerRespawnY || S * 0.5));
+  pb.x = rx;
+  pb.y = ry;
+  pb.hp = pb.maxHp;
+  pb.shield = 0;
+  pb.tempShield = 0;
+  pb.burnTimer = 0; pb.poisonTimer = 0; pb.sothebyPoisonLinger = 0;
+  pb.jiuDotTimer = 0; pb.jiuSlowTimer = 0;
+  pb.rootTimer = 0; pb.stunTimer = 0; pb.silenceTimer = 0;
+  pb.kbTime = 0; pb.kbVx = 0; pb.kbVy = 0;
+  pb.offField = false;
+  pb.invuln = false;
+  pb.playerDead = false;
+  pb.playerRespawnTimer = 0;
+  if (state.phase === 'battle') {
+    const spd = (pb.baseSpeedCells || pb.speedCells || 3.5) * C;
+    const dummy = state.balls.find(b => b.isTrainingDummy && !b.dummyDead);
+    const ang = dummy ? Math.atan2(dummy.y - pb.y, dummy.x - pb.x) : (Math.random() * Math.PI * 2);
+    pb.vx = Math.cos(ang) * spd;
+    pb.vy = Math.sin(ang) * spd;
+  }
+  SFX.reset();
+  spawnShockwave(pb.x, pb.y, C * 1.0, '#67c2e4', 0.3, 2.2);
+  addFloatText(pb.x, pb.y - pb.radius - 8, isManualHeal ? '💚 复活并满血' : '复活满血!', '#4ade80');
+}
+
+function healTrainingPlayersFull() {
+  let healedAny = false;
+  for (const pb of state.balls) {
+    if (pb.team !== 'player') continue;
+    healedAny = true;
+    if (pb.playerDead || pb.hp <= 0) {
+      respawnTrainingPlayer(pb, true);
+    } else {
+      pb.hp = pb.maxHp;
+      spawnShockwave(pb.x, pb.y, state.cellSize * 0.85, '#4ade80', 0.28, 2.0);
+      addFloatText(pb.x, pb.y - pb.radius - 8, '💚 体力已回满', '#4ade80');
+    }
+  }
+  if (healedAny) SFX.heal();
 }
 
 function resetPlayerCooldowns() {
@@ -1195,7 +1281,7 @@ function updateMovementAndCollisions(dt) {
         u.vx = 0; u.vy = 0; u.kbTime = 0;
         continue;
       }
-      const dSpd = Math.max(0.5, Number(state.training.dummySpeed) || 2.0);
+      const dSpd = Math.max(0.05, Number(state.training.dummySpeed) || 2.0);
       u.baseSpeedCells = dSpd;
       u.speedCells = dSpd;
       if (Math.hypot(u.vx, u.vy) < 0.01) {
