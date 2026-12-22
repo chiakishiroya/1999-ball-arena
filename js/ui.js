@@ -249,14 +249,19 @@ function renderCodex() {
 function syncCharacterSkinInDom(charId) {
   const src = AVATARS[charId];
   if (!src) return;
-  if (els.codexGrid) {
-    const img = els.codexGrid.querySelector(`.char-card[data-char-id="${charId}"] .card-avatar img`);
-    if (img) img.src = src;
-  }
-  if (els.homeAvatarRibbon) {
-    const img = els.homeAvatarRibbon.querySelector(`.ribbon-token[data-char-id="${charId}"] img`);
-    if (img) img.src = src;
-  }
+  const targets = [
+    els.codexGrid,
+    els.homeAvatarRibbon,
+    els.charGrid,
+    els.draftBlueSlots,
+    els.draftRedSlots
+  ];
+  targets.forEach(container => {
+    if (!container) return;
+    container.querySelectorAll(`[data-char-id="${charId}"] img`).forEach(img => {
+      img.src = src;
+    });
+  });
 }
 
 function renderDetailSkins(charId) {
@@ -392,6 +397,7 @@ function renderDraftSlots() {
       const ch = ids[i] ? CHAR_MAP[ids[i]] : null;
       const chip = document.createElement('div');
       chip.className = 'slot-chip' + (ch ? ' ' + filledCls : '');
+      if (ch) chip.dataset.charId = ch.id;
       chip.innerHTML = ch
         ? `<img src="${AVATARS[ch.id]}" alt="${ch.name}" /><span>${ch.name}</span>`
         : `<span>${emptyTxt}${count > 1 ? ' ' + (i + 1) : ''}</span>`;
@@ -452,6 +458,7 @@ function renderSelectScreen() {
       const isSelected = state.draftPendingId === ch.id;
       const card = document.createElement('button');
       card.type = 'button';
+      card.dataset.charId = ch.id;
       card.className = `draft-card${isSelected ? ' selected' : ''}${locked ? ' locked' : ''}`;
       card.innerHTML = `
         <div class="draft-avatar"><img src="${AVATARS[ch.id]}" alt="${ch.name}" /></div>
@@ -467,6 +474,7 @@ function renderSelectScreen() {
     } else {
       const isSelected = state.selectedPlayerIds.includes(ch.id);
       const card = document.createElement('div');
+      card.dataset.charId = ch.id;
       card.className = `char-card${isSelected ? ' selected' : ''}`;
       card.innerHTML = `
         <div class="card-avatar"><img src="${AVATARS[ch.id]}" alt="${ch.name}" /></div>

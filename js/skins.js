@@ -1114,7 +1114,11 @@ const CHAR_SKINS = {
       "pAvatar": "./assets/images/skins/avatars/twins/314901_p.webp",
       "pFull": "./assets/images/skins/full_art/twins/314901_p.webp",
       "lAvatar": "./assets/images/skins/avatars/twins/314901_l.webp",
-      "lFull": "./assets/images/skins/full_art/twins/314901_l.webp"
+      "lFull": "./assets/images/skins/full_art/twins/314901_l.webp",
+      "pLeft": "./assets/images/skins/avatars/twins/314901_p_left.webp",
+      "pRight": "./assets/images/skins/avatars/twins/314901_p_right.webp",
+      "lLeft": "./assets/images/skins/avatars/twins/314901_l_left.webp",
+      "lRight": "./assets/images/skins/avatars/twins/314901_l_right.webp"
     },
     {
       "id": "314902",
@@ -1122,7 +1126,11 @@ const CHAR_SKINS = {
       "pAvatar": "./assets/images/skins/avatars/twins/314902_p.webp",
       "pFull": "./assets/images/skins/full_art/twins/314902_p.webp",
       "lAvatar": "./assets/images/skins/avatars/twins/314902_l.webp",
-      "lFull": "./assets/images/skins/full_art/twins/314902_l.webp"
+      "lFull": "./assets/images/skins/full_art/twins/314902_l.webp",
+      "pLeft": "./assets/images/skins/avatars/twins/314902_p_left.webp",
+      "pRight": "./assets/images/skins/avatars/twins/314902_p_right.webp",
+      "lLeft": "./assets/images/skins/avatars/twins/314902_l_left.webp",
+      "lRight": "./assets/images/skins/avatars/twins/314902_l_right.webp"
     },
     {
       "id": "314903",
@@ -1130,7 +1138,11 @@ const CHAR_SKINS = {
       "pAvatar": "./assets/images/skins/avatars/twins/314903_p.webp",
       "pFull": "./assets/images/skins/full_art/twins/314903_p.webp",
       "lAvatar": "./assets/images/skins/avatars/twins/314903_l.webp",
-      "lFull": "./assets/images/skins/full_art/twins/314903_l.webp"
+      "lFull": "./assets/images/skins/full_art/twins/314903_l.webp",
+      "pLeft": "./assets/images/skins/avatars/twins/314903_p_left.webp",
+      "pRight": "./assets/images/skins/avatars/twins/314903_p_right.webp",
+      "lLeft": "./assets/images/skins/avatars/twins/314903_l_left.webp",
+      "lRight": "./assets/images/skins/avatars/twins/314903_l_right.webp"
     }
   ],
   "marsha": [
@@ -1513,6 +1525,26 @@ const SkinManager = (() => {
     if (preloadNow && typeof preloadSingleImage === 'function') {
       preloadSingleImage(sel.avatarSrc, typeof IMAGE_CACHE !== 'undefined' ? IMAGE_CACHE : null, charId);
       preloadSingleImage(sel.fullSrc, typeof FULL_IMAGE_CACHE !== 'undefined' ? FULL_IMAGE_CACHE : null, charId);
+    }
+    // Sync split twin avatars (twins_left & twins_right) whenever twins skin changes!
+    if (charId === 'twins') {
+      const sk = sel.skin;
+      const leftSrc = (sel.mode === 'l2d' && sk.lLeft) ? sk.lLeft : (sk.pLeft || sel.avatarSrc);
+      const rightSrc = (sel.mode === 'l2d' && sk.lRight) ? sk.lRight : (sk.pRight || sel.avatarSrc);
+      if (typeof AVATARS !== 'undefined') {
+        AVATARS.twins_left = leftSrc;
+        AVATARS.twins_right = rightSrc;
+      }
+      if (typeof FULL_ART !== 'undefined') {
+        FULL_ART.twins_left = sel.fullSrc;
+        FULL_ART.twins_right = sel.fullSrc;
+      }
+      if (preloadNow && typeof preloadSingleImage === 'function') {
+        preloadSingleImage(leftSrc, typeof IMAGE_CACHE !== 'undefined' ? IMAGE_CACHE : null, 'twins_left');
+        preloadSingleImage(rightSrc, typeof IMAGE_CACHE !== 'undefined' ? IMAGE_CACHE : null, 'twins_right');
+        preloadSingleImage(sel.fullSrc, typeof FULL_IMAGE_CACHE !== 'undefined' ? FULL_IMAGE_CACHE : null, 'twins_left');
+        preloadSingleImage(sel.fullSrc, typeof FULL_IMAGE_CACHE !== 'undefined' ? FULL_IMAGE_CACHE : null, 'twins_right');
+      }
     }
     return sel;
   }

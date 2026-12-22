@@ -50,8 +50,8 @@ const AVATARS = {
   "jiuniangzi": "./assets/images/skins/avatars/jiuniangzi/308301_p.webp",
   "dikke": "./assets/images/skins/avatars/dikke/302201_p.webp",
   "twins": "./assets/images/skins/avatars/twins/314901_p.webp",
-  "twins_left": "./assets/images/original/avatars/twins_left.webp",
-  "twins_right": "./assets/images/original/avatars/twins_right.webp",
+  "twins_left": "./assets/images/skins/avatars/twins/314901_p_left.webp",
+  "twins_right": "./assets/images/skins/avatars/twins/314901_p_right.webp",
   "marsha": "./assets/images/skins/avatars/marsha/312701_p.webp",
   "recoleta": "./assets/images/skins/avatars/recoleta/311401_p.webp",
   "silver_eagle": "./assets/images/skins/avatars/silver_eagle/315401_p.webp",
@@ -117,8 +117,8 @@ const FULL_ART = {
   "sotheby": "./assets/images/skins/full_art/sotheby/300901_p.webp",
   "spathodea": "./assets/images/skins/full_art/spathodea/307301_p.webp",
   "twins": "./assets/images/skins/full_art/twins/314901_p.webp",
-  "twins_left": "./assets/images/original/full_art/twins_left.webp",
-  "twins_right": "./assets/images/original/full_art/twins_right.webp",
+  "twins_left": "./assets/images/skins/full_art/twins/314901_p.webp",
+  "twins_right": "./assets/images/skins/full_art/twins/314901_p.webp",
   "ulrich": "./assets/images/skins/full_art/ulrich/310701_p.webp",
   "voyager": "./assets/images/skins/full_art/voyager/304801_p.webp"
 };
