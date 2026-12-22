@@ -1493,14 +1493,6 @@ function wireEvents() {
 
   syncSettingsUI();
 
-  const unlockBgmOnce = () => {
-    BGM.unlockAndPlay();
-    window.removeEventListener('pointerdown', unlockBgmOnce);
-    window.removeEventListener('keydown', unlockBgmOnce);
-  };
-  window.addEventListener('pointerdown', unlockBgmOnce, { passive: true });
-  window.addEventListener('keydown', unlockBgmOnce, { passive: true });
-
   els.headerSettingsBtn.addEventListener('click', () => { SFX.click(); BGM.unlockAndPlay(); openSettingsModal(); });
   els.homeSettingsBtn.addEventListener('click', () => { SFX.click(); BGM.unlockAndPlay(); openSettingsModal(); });
   els.settingsCloseBtn.addEventListener('click', () => { SFX.click(); closeSettingsModal(); });
@@ -1955,6 +1947,9 @@ function finishLoadingScreen() {
     setTimeout(() => {
       if (els.loadingScreen) els.loadingScreen.classList.add('hidden');
     }, 450);
+  }
+  if (typeof BGM !== 'undefined' && typeof BGM.startAfterPreload === 'function') {
+    BGM.startAfterPreload();
   }
 }
 

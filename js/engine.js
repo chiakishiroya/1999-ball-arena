@@ -178,6 +178,8 @@ const BGM = (() => {
   let stingerActive = false;
   let loadedTrackId = null;
   let unlocked = false;
+  let started = false;
+  let readyToPlay = false;
   let pausedByBackground = false;
   let lifecycleBound = false;
 
@@ -222,8 +224,9 @@ const BGM = (() => {
 
   function applyState(tryPlay = false) {
     const a = ensureAudio();
-    if (!a) return;
+    if (!a) return Promise.resolve(false);
     const active = AudioPrefs.data.bgmEnabled && AudioPrefs.data.bgmVolume > 0.001;
+    a.muted = false;
     a.volume = active ? AudioPrefs.data.bgmVolume : 0;
     if (stingerAudio) stingerAudio.volume = active ? AudioPrefs.data.bgmVolume : 0;
 
@@ -235,32 +238,39 @@ const BGM = (() => {
         pausedByBackground = true;
         a.pause();
       }
-      return;
+      return Promise.resolve(false);
     }
 
     if (stingerActive && stingerAudio) {
       if (!active) {
         stopStingerInternal();
+        return Promise.resolve(false);
       } else if (tryPlay && stingerAudio.paused) {
-        stingerAudio.play().then(() => {
+        return stingerAudio.play().then(() => {
           unlocked = true;
+          started = true;
           pausedByBackground = false;
-        }).catch(() => {});
+          return true;
+        }).catch(() => false);
       }
-      return;
+      return Promise.resolve(!stingerAudio.paused);
     }
 
     if (active) {
       if (tryPlay && a.paused) {
-        a.play().then(() => {
+        return a.play().then(() => {
           unlocked = true;
+          started = true;
           pausedByBackground = false;
-        }).catch(() => {});
+          return true;
+        }).catch(() => false);
       }
+      return Promise.resolve(!a.paused);
     } else if (!a.paused) {
       pausedByBackground = false;
       a.pause();
     }
+    return Promise.resolve(false);
   }
 
   function pauseForBackground() {
@@ -324,14 +334,42 @@ const BGM = (() => {
     document.addEventListener('freeze', handleStop);
     document.addEventListener('resume', handleShow);
 
-    // Fallback: if mobile browser blocked auto-resume on focus, resume on next user gesture
-    const resumeOnGesture = () => {
-      if (!isPageHidden() && pausedByBackground) {
-        resumeFromBackground();
+    // Prime audio if user taps during loading; auto-start or resume reliably on first valid gesture after loading
+    const handleUserGesture = () => {
+      if (isPageHidden()) return;
+      const active = AudioPrefs.data.bgmEnabled && AudioPrefs.data.bgmVolume > 0.001;
+      if (!active) return;
+
+      if (!readyToPlay) {
+        if (!unlocked) {
+          const a = ensureAudio();
+          if (a && a.paused) {
+            a.muted = true;
+            a.play().then(() => {
+              unlocked = true;
+              if (!readyToPlay) {
+                try { a.pause(); a.currentTime = 0; } catch (_) {}
+              } else {
+                a.muted = false;
+                a.volume = AudioPrefs.data.bgmVolume;
+                started = true;
+              }
+            }).catch(() => {
+              a.muted = false;
+            });
+          }
+        }
+        return;
+      }
+
+      if (pausedByBackground || !started || (audio && audio.paused && !stingerActive)) {
+        applyState(true);
       }
     };
-    window.addEventListener('pointerdown', resumeOnGesture, { passive: true });
-    window.addEventListener('keydown', resumeOnGesture, { passive: true });
+    window.addEventListener('pointerdown', handleUserGesture, { capture: true, passive: true });
+    window.addEventListener('click', handleUserGesture, { capture: true, passive: true });
+    window.addEventListener('touchend', handleUserGesture, { capture: true, passive: true });
+    window.addEventListener('keydown', handleUserGesture, { capture: true, passive: true });
   }
 
   bindLifecycleListeners();
@@ -367,7 +405,9 @@ const BGM = (() => {
         a.addEventListener('canplay', onReady, { once: true });
         a.addEventListener('loadeddata', onReady, { once: true });
         a.addEventListener('error', onErr, { once: true });
-        try { a.load(); } catch (_) { finish(false); }
+        if (a.readyState === 0 && !unlocked) {
+          try { a.load(); } catch (_) { finish(false); }
+        }
       });
     },
     setTrack(trackId) {
@@ -431,9 +471,14 @@ const BGM = (() => {
         applyState(true);
       }
     },
+    startAfterPreload() {
+      readyToPlay = true;
+      return applyState(true);
+    },
     unlockAndPlay() {
+      readyToPlay = true;
       unlocked = true;
-      applyState(true);
+      return applyState(true);
     },
     pauseForBackground,
     resumeFromBackground,
