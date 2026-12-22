@@ -25,7 +25,8 @@ function bindDom() {
     'resultOverlay', 'overlayBadge', 'overlayTitle', 'overlayDesc', 'overlayStats', 'overlayActionBtn',
     'battleStatusLine',
     'detailModal', 'detailCloseBtn', 'detailPrevBtn', 'detailNextBtn',
-    'detailImg', 'detailName', 'detailTag', 'detailHp', 'detailCol', 'detailSpd', 'detailSkillDesc',
+    'detailImg', 'detailFullImg', 'detailName', 'detailTag', 'detailHp', 'detailCol', 'detailSpd', 'detailSkillDesc',
+    'detailSkinPanel', 'detailSkinStatus', 'detailModePortraitBtn', 'detailModeL2dBtn', 'detailSkinTabs',
     'settlementView', 'settlementBadge', 'settlementTitle', 'settlementDesc',
     'settlementModePill', 'settlementDurationPill',
     'settlementMvpCol', 'mvpTeamBadge', 'mvpPortraitImg', 'mvpName', 'mvpAlivePill', 'mvpSubline', 'mvpHighlights',
@@ -87,6 +88,7 @@ function renderHomeRibbon() {
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.className = 'ribbon-token';
+    btn.dataset.charId = ch.id;
     btn.title = ch.name;
     btn.innerHTML = `<img src="${AVATARS[ch.id]}" alt="${ch.name}" />`;
     btn.addEventListener('click', () => { SFX.click(); openDetailModal(ch.id); });
@@ -227,6 +229,7 @@ function renderCodex() {
   filtered.forEach(ch => {
     const card = document.createElement('div');
     card.className = 'char-card';
+    card.dataset.charId = ch.id;
     card.innerHTML = `
       <div class="card-avatar"><img src="${AVATARS[ch.id]}" alt="${ch.name}" /></div>
       <div class="card-name">${ch.name}</div>
@@ -243,18 +246,86 @@ function renderCodex() {
   });
 }
 
+function syncCharacterSkinInDom(charId) {
+  const src = AVATARS[charId];
+  if (!src) return;
+  if (els.codexGrid) {
+    const img = els.codexGrid.querySelector(`.char-card[data-char-id="${charId}"] .card-avatar img`);
+    if (img) img.src = src;
+  }
+  if (els.homeAvatarRibbon) {
+    const img = els.homeAvatarRibbon.querySelector(`.ribbon-token[data-char-id="${charId}"] img`);
+    if (img) img.src = src;
+  }
+}
+
+function renderDetailSkins(charId) {
+  const ch = CHAR_MAP[charId];
+  if (!ch) return;
+  const hasMgr = typeof SkinManager !== 'undefined';
+  const skins = hasMgr ? SkinManager.getCharacterSkins(charId) : [];
+  const sel = hasMgr ? SkinManager.getActiveSelection(charId) : {
+    skinIndex: 0, skin: null, mode: 'portrait', hasL2d: false,
+    avatarSrc: AVATARS[charId], fullSrc: FULL_ART[charId] || AVATARS[charId]
+  };
+
+  els.detailImg.src = sel.avatarSrc || AVATARS[charId];
+  els.detailImg.alt = ch.name;
+  if (els.detailFullImg) {
+    els.detailFullImg.src = sel.fullSrc || FULL_ART[charId] || AVATARS[charId];
+    els.detailFullImg.alt = `${ch.name} · ${sel.skin ? sel.skin.name : '立绘'}`;
+    els.detailFullImg.classList.toggle('is-l2d', sel.mode === 'l2d');
+  }
+
+  if (!els.detailSkinPanel) return;
+  els.detailSkinPanel.classList.toggle('hidden', skins.length === 0);
+  if (!skins.length) return;
+
+  const modeLabel = sel.mode === 'l2d' ? 'L2D' : '立绘';
+  if (els.detailSkinStatus) {
+    els.detailSkinStatus.textContent = `${sel.skin.name} · ${modeLabel}`;
+  }
+  if (els.detailModePortraitBtn) {
+    els.detailModePortraitBtn.classList.toggle('is-active', sel.mode === 'portrait');
+  }
+  if (els.detailModeL2dBtn) {
+    els.detailModeL2dBtn.classList.toggle('is-active', sel.mode === 'l2d');
+    els.detailModeL2dBtn.disabled = !sel.hasL2d;
+    els.detailModeL2dBtn.title = sel.hasL2d ? '切换为 L2D 版本' : '该皮肤暂无 L2D 版本';
+  }
+
+  if (els.detailSkinTabs) {
+    els.detailSkinTabs.innerHTML = '';
+    skins.forEach((sk, idx) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'detail-skin-tab' + (idx === sel.skinIndex ? ' is-active' : '');
+      btn.setAttribute('role', 'tab');
+      btn.setAttribute('aria-selected', idx === sel.skinIndex ? 'true' : 'false');
+      const thumbSrc = (sel.mode === 'l2d' && sk.lAvatar) ? sk.lAvatar : sk.pAvatar;
+      btn.innerHTML = `<img class="detail-skin-thumb" src="${thumbSrc}" alt="${escapeHtmlText(sk.name)}" loading="lazy" /><span>${escapeHtmlText(sk.name)}</span>`;
+      btn.addEventListener('click', () => {
+        SFX.click();
+        SkinManager.setCharacterSkin(charId, idx, sel.mode);
+        renderDetailSkins(charId);
+        syncCharacterSkinInDom(charId);
+      });
+      els.detailSkinTabs.appendChild(btn);
+    });
+  }
+}
+
 function openDetailModal(charId) {
   const ch = CHAR_MAP[charId];
   if (!ch) return;
   state.detailCharId = charId;
-  els.detailImg.src = AVATARS[ch.id];
-  els.detailImg.alt = ch.name;
   els.detailName.textContent = ch.name;
   els.detailTag.textContent = ch.tag;
   els.detailHp.textContent = String(ch.hp);
   els.detailCol.textContent = String(ch.collisionDmg);
   els.detailSpd.textContent = `${ch.speedCells} 格/秒`;
   els.detailSkillDesc.textContent = ch.detailSkill;
+  renderDetailSkins(charId);
   els.detailModal.classList.remove('hidden');
 }
 
@@ -1531,6 +1602,27 @@ function wireEvents() {
     const next = CHARACTERS[(idx + 1) % CHARACTERS.length];
     openDetailModal(next.id);
   });
+  if (els.detailModePortraitBtn) {
+    els.detailModePortraitBtn.addEventListener('click', () => {
+      if (!state.detailCharId || typeof SkinManager === 'undefined') return;
+      SFX.click();
+      const sel = SkinManager.getActiveSelection(state.detailCharId);
+      SkinManager.setCharacterSkin(state.detailCharId, sel.skinIndex, 'portrait');
+      renderDetailSkins(state.detailCharId);
+      syncCharacterSkinInDom(state.detailCharId);
+    });
+  }
+  if (els.detailModeL2dBtn) {
+    els.detailModeL2dBtn.addEventListener('click', () => {
+      if (!state.detailCharId || typeof SkinManager === 'undefined') return;
+      const sel = SkinManager.getActiveSelection(state.detailCharId);
+      if (!sel.hasL2d) return;
+      SFX.click();
+      SkinManager.setCharacterSkin(state.detailCharId, sel.skinIndex, 'l2d');
+      renderDetailSkins(state.detailCharId);
+      syncCharacterSkinInDom(state.detailCharId);
+    });
+  }
 
   // Aim & launch + Training dummy placement
   let aimPointerId = null;

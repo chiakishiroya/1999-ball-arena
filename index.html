@@ -438,7 +438,7 @@
 
   <!-- ==================== DETAIL MODAL ==================== -->
   <div id="detailModal" class="modal-backdrop hidden">
-    <div class="panel-1999 modal-card">
+    <div class="panel-1999 modal-card detail-modal-card">
       <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
         <div style="display:flex;gap:6px;">
           <button id="detailPrevBtn" type="button" class="btn-ghost-1999" style="padding:5px 10px;border-radius:8px;font-size:12px;">← 上一位</button>
@@ -448,14 +448,33 @@
       </div>
 
       <div class="modal-hero">
-        <div class="modal-avatar"><img id="detailImg" src="" alt="" /></div>
-        <h3 id="detailName" class="font-serif-1999" style="margin:0;font-size:22px;color:var(--brass-bright);"></h3>
-        <span id="detailTag" class="card-tag"></span>
+        <div class="detail-art-stage">
+          <img id="detailFullImg" class="detail-full-img" src="" alt="" />
+          <div class="modal-avatar detail-avatar-badge" title="当前小球头像预览"><img id="detailImg" src="" alt="" /></div>
+        </div>
+        <div class="detail-title-row">
+          <h3 id="detailName" class="font-serif-1999" style="margin:0;font-size:22px;color:var(--brass-bright);"></h3>
+          <span id="detailTag" class="card-tag"></span>
+        </div>
         <div class="modal-stats-row">
           <div class="modal-stat-box"><div style="font-size:10px;color:var(--parchment-muted);">生命</div><div id="detailHp" style="font-size:16px;font-weight:800;"></div></div>
           <div class="modal-stat-box"><div style="font-size:10px;color:var(--parchment-muted);">碰撞伤害</div><div id="detailCol" style="font-size:16px;font-weight:800;"></div></div>
           <div class="modal-stat-box"><div style="font-size:10px;color:var(--parchment-muted);">移动速度</div><div id="detailSpd" style="font-size:14px;font-weight:800;"></div></div>
         </div>
+      </div>
+
+      <div id="detailSkinPanel" class="detail-skin-panel">
+        <div class="detail-skin-head">
+          <div class="detail-skin-title-group">
+            <span class="detail-skin-title">◆ 皮肤切换</span>
+            <span id="detailSkinStatus" class="detail-skin-status">初始 · 立绘</span>
+          </div>
+          <div class="detail-mode-toggle" role="group" aria-label="立绘与L2D版本切换">
+            <button id="detailModePortraitBtn" type="button" class="detail-mode-btn is-active" data-skin-mode="portrait">立绘</button>
+            <button id="detailModeL2dBtn" type="button" class="detail-mode-btn" data-skin-mode="l2d">L2D</button>
+          </div>
+        </div>
+        <div id="detailSkinTabs" class="detail-skin-tabs" role="tablist" aria-label="角色皮肤列表"></div>
       </div>
 
       <div>
@@ -521,6 +540,7 @@
   </div>
 
   <script src="./js/roster.js"></script>
+  <script src="./js/skins.js"></script>
   <script src="./js/engine.js"></script>
   <script src="./js/sfx.js"></script>
   <script src="./js/skills.js"></script>
